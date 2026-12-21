@@ -1,0 +1,21 @@
+source,dataset,condition,metric,value,note
+Table1,casia1,clean,f1,0.873,Protocol-CAT 826k images x150 epochs
+Table1,columbia,clean,f1,0.939,
+Table1,coverage,clean,f1,0.659,
+Table1,nist16,clean,f1,0.480,
+Table11,casia1,jpeg_avg_qf100-50,f1,0.803,mean over QF 100/90/80/70/60/50
+Table11,casia1,blur_avg,f1,0.643,mean over k 3..23
+Table11,casia1,noise_avg,f1,0.805,mean over sigma 3..23
+Table11,columbia,jpeg_avg_qf100-50,f1,0.914,
+Table11,columbia,blur_avg,f1,0.907,
+Table11,columbia,noise_avg,f1,0.909,
+Table12,coverage,jpeg_avg_qf100-50,f1,0.548,
+Table12,coverage,blur_avg,f1,0.370,
+Table12,coverage,noise_avg,f1,0.612,
+Table13,casia1,scale0.5,f1,0.421,
+Table13,casia1,scale0.75,f1,0.745,
+Table13,casia1,scale1.0,f1,0.873,
+Table13,columbia,scale0.5,f1,0.531,
+Table13,columbia,scale0.75,f1,0.892,
+Table13,columbia,scale1.0,f1,0.939,
+Table3,casia1,clean_SRM_only,f1,0.874,MNFM ablation
