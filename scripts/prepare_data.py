@@ -7,7 +7,8 @@ Usage (repo root): python scripts/prepare_data.py [casia2 casia1 columbia covera
            mask (Sp_D_NRN_A_cha0011_sec0011_0542) is dropped, leaving the paper's 920.
 - columbia Columbia uncompressed splicing (180 TIFF). Masks come from the official edge-mask
            files: the green region is the spliced part (from the second camera).
-- coverage COVERAGE (100 forged TIFF) from the authors' OneDrive zip: image/<n>t.tif, mask/<n>forged.tif.
+- coverage COVERAGE (100 forged TIFF) from the authors' OneDrive zip: image/<n>t.tif, mask/<n>forged.tif
+  (9 masks at the wrong size are resized to their image, nearest neighbour).
 
 Each list is a JSON array of [image, mask] paths relative to data/extract/. A size check runs
 on every pair, and data_lists/README.md records the counts.
@@ -32,11 +33,20 @@ def unzip(zp: Path, dest: Path):
         zipfile.ZipFile(zp).extractall(dest)
 
 
-def write(name: str, pairs: list[tuple[Path, Path]]):
+def write(name: str, pairs: list[tuple[Path, Path]], fix_dir: Path | None = None):
+    """Keep pairs whose image and mask sizes agree. With fix_dir, a mismatched mask is instead resized
+    to the image (nearest neighbour) and saved there; used for COVERAGE, whose release ships 9 masks
+    at the wrong size (all three masks of those images disagree with the image, a dataset fault)."""
     ok = []
     for img, m in pairs:
         a, b = Image.open(img).size, Image.open(m).size
-        if a != b:
+        if a != b and fix_dir is not None:
+            fix_dir.mkdir(parents=True, exist_ok=True)
+            fixed = fix_dir / m.name.replace(".tif", ".png")
+            Image.open(m).convert("L").resize(a, Image.NEAREST).save(fixed)
+            print(f"  [{name}] mask resized to image: {img.name} {b} -> {a}")
+            m = fixed
+        elif a != b:
             print(f"  [{name}] size mismatch skipped: {img.name} {a} vs {b}")
             continue
         ok.append([img.relative_to(EXT).as_posix(), m.relative_to(EXT).as_posix()])
@@ -107,7 +117,7 @@ def coverage():
         m = mask_dir / f"{img.stem[:-1]}forged.tif"
         if m.exists():
             pairs.append((img, m))
-    return write("coverage", pairs)
+    return write("coverage", pairs, fix_dir=EXT / "coverage_masks_resized")
 
 
 if __name__ == "__main__":

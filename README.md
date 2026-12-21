@@ -24,7 +24,7 @@ follow the authors' script. Absolute scores are therefore below the paper's numb
 comparisons are between variants trained under the same protocol and seed**, and the final epoch is
 always the reported model: test data is never used to pick a checkpoint.
 
-Test sets are CASIAv1 (920), Columbia (180) and COVERAGE (100, optional). The paper also uses NIST16,
+Test sets are CASIAv1 (920), Columbia (180) and COVERAGE (100; 9 of its masks ship at the wrong size and are resized to their image, nearest neighbour). The paper also uses NIST16,
 which needs NIST registration. Columbia comes from a Kaggle mirror of the official release, because
 the official server refused automated downloads.
 
