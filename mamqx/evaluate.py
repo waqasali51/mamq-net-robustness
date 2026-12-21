@@ -80,7 +80,13 @@ def main():
                       f"({time.time() - t:.0f}s)", flush=True)
         df = pd.DataFrame(rows)
         df.insert(0, "run", run)
-        df.to_csv(out_dir / f"{run}.csv", index=False)
+        f = out_dir / f"{run}.csv"
+        if f.exists():  # merge: keep earlier rows for (dataset, condition) pairs not re-evaluated now
+            old = pd.read_csv(f)
+            redone = set(zip(df["dataset"], df["condition"]))
+            old = old[[k not in redone for k in zip(old["dataset"], old["condition"])]]
+            df = pd.concat([old, df], ignore_index=True)
+        df.to_csv(f, index=False)
         del model
         torch.cuda.empty_cache()
     # summary over every evaluated run present
