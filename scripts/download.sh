@@ -23,4 +23,8 @@ fetch https://www.grip.unina.it/download/prog/TruFor/TruFor_weights.zip pretrain
   "$PY" -m gdown 1JN93ts7VxJ4bbJL9TlE9uxM3ZeYuCN9M -O data/raw/CASIA2.0_revised_corrected.zip
 # CASIA v1.0 (+ masks), namtpham/casia1groundtruth (Google Drive mirror)
 [ -f data/raw/CASIA1.zip ] || "$PY" -m gdown 14f3jU2VsxTYopgSE1Vvv4hMlFvpAKHUY -O data/raw/CASIA1.zip
-echo "downloads done"
+fetch "https://github.com/namtpham/casia1groundtruth/raw/master/CASIA%201.0%20groundtruth.zip" \
+      data/raw/CASIA1_groundtruth.zip 941027
+# Columbia uncompressed splicing (Kaggle mirror of the official release; needs a Kaggle API token)
+[ -f data/raw/columbia.zip ] || kaggle datasets download shriya0/columbia -p data/raw
+echo "downloads done (COVERAGE is manual, see README)"
