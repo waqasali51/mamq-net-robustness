@@ -11,6 +11,7 @@ re-encoding and social-media resizing (paper, Appendix M).
 | **A** Baseline | Upstream model and IMDLBenCo augmentations, unchanged (faithful reproduction) | `configs/A_baseline.yaml` |
 | **B** Degradation training | A, with the training post-processing matched to the robustness tests: rescale ×U(0.5, 1) (p 0.4) and JPEG QF 50–100 (p 0.6), replacing JPEG QF 70–100 (p 0.2) | `configs/B_strongaug.yaml` |
 | **C** Query consistency | B, plus a heavily degraded second view of every sample (rescale ×0.5–0.8, then JPEG QF 45–60). A cosine consistency loss ties its tamper-aware query embeddings Q1–Q4 to those of the first view (stop-gradient) | `configs/C_consistency.yaml` |
+| **C0** Control for C | C without the consistency loss: the same paired views, both supervised. Separates the loss from the extra supervision | `configs/C0_pairedctrl.yaml` |
 | **D** DQT-FiLM | C, with the JPEG quantisation tables (the DQT header) fed through an MLP that applies FiLM to the noise branch (MNFM output and the noise features at all four stages). Zero-initialised, so it starts out identical to C | `configs/D_dqtfilm.yaml` |
 
 The report, with all tables and figures, is in [`report/`](report/). Results are in [`results/`](results/) and figures in [`figures/`](figures/).
@@ -77,12 +78,13 @@ bash scripts/download.sh
 
 # 3. train A-D in sequence (resumable; each run is started from a frozen code snapshot)
 .venv/Scripts/python.exe scripts/launch_detached.py logs/queue.log scripts/run_queue.py \
-    configs/A_baseline.yaml configs/B_strongaug.yaml configs/C_consistency.yaml configs/D_dqtfilm.yaml
+    configs/A_baseline.yaml configs/B_strongaug.yaml configs/C_consistency.yaml configs/D_dqtfilm.yaml \
+    configs/C0_pairedctrl.yaml
 #    (or run it in the foreground: .venv/Scripts/python.exe scripts/run_queue.py configs/*.yaml)
 
 # 4. check the evaluation reproduces IMDLBenCo exactly, evaluate (25 conditions x 3 test sets), build figures/tables
 .venv/Scripts/python.exe tests/test_protocol.py
-.venv/Scripts/python.exe -m mamqx.evaluate --runs A_baseline B_strongaug C_consistency D_dqtfilm
+.venv/Scripts/python.exe -m mamqx.evaluate --runs A_baseline B_strongaug C_consistency D_dqtfilm C0_pairedctrl
 .venv/Scripts/python.exe scripts/make_figures.py
 ```
 
