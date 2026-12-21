@@ -1,0 +1,12 @@
+# IMDL-BenCo (Ma et al., NeurIPS 2024 D&B, arXiv 2406.10580v2) Table 3, Protocol-MVSS:
+# trained on CASIAv2 only (same training set as this study), tested with IMDLBenCo's per-image pixel-F1 at
+# threshold 0.5 on tampered images only. Training lengths (Appendix A.3): 150-500 epochs; ours is 15.
+model,input_size,epochs,coverage,columbia,casia1
+ManTra-Net,256,n/a,0.090,0.243,0.125
+MVSS-Net,512,200,0.259,0.386,0.534
+CAT-Net,512,200,0.296,0.584,0.581
+ObjectFormer,224,1100,0.294,0.336,0.429
+PSCC-Net,256,150,0.231,0.604,0.378
+NCL-IML,512,500,0.225,0.446,0.502
+TruFor,512,150,0.419,0.865,0.721
+IML-ViT,1024,200,0.435,0.780,0.721
