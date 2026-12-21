@@ -39,10 +39,11 @@ FIG.mkdir(exist_ok=True); TAB.mkdir(parents=True, exist_ok=True)
 RUNS = {  # id -> (label, colour)
     "A_baseline": ("A  Baseline (faithful)", "#257de0"),
     "B_strongaug": ("B  + degradation training", "#f47230"),
+    "C0_pairedctrl": ("C0 + paired views, no consistency (control)", "#ee7fac"),
     "C_consistency": ("C  + query consistency", "#00b894"),
     "D_dqtfilm": ("D  + DQT-FiLM", "#f2a600"),
 }
-SHORT = {k: k[0] for k in RUNS}
+SHORT = {k: k.split("_")[0] for k in RUNS}
 PAPER_C = "#7a7a7a"
 DS_LABEL = {"casia1": "CASIAv1", "columbia": "Columbia", "coverage": "COVERAGE"}
 FAM_LABEL = {"jpeg": "JPEG (QF 100–50)", "blur": "Gaussian blur (k 3–23)", "noise": "Gaussian noise (var 3–23)",
