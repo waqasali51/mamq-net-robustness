@@ -1,10 +1,19 @@
 """Make every figure and table of the report from results/ and runs/.
 
-Usage (repo root): python scripts/make_figures.py [--only conditions curves robustness delta qualitative tables]
-Outputs: figures/*.png (+ .svg), results/tables/*.md and *.csv.
+Usage (repo root): python scripts/make_figures.py [--only conditions curves robustness retention delta
+                                                    qualitative tables]
+Outputs: figures/*.png (+ .svg) and results/tables/*.md (+ .csv).
 
-Style: light surface, the reference categorical order (blue, orange, aqua, yellow) by variant,
-2 px lines, >= 8 px markers, recessive grid, a legend plus direct labels at line ends.
+Comparison design (see README, "Comparing with the paper"):
+  * A-D are compared with each other: same data, schedule, seed and evaluation code.
+  * Against the paper, every test condition, metric and averaging rule is the paper's own (IMDLBenCo
+    wrappers and evaluators, checked identical in tests/test_protocol.py); only the training scale
+    differs. Tables therefore put the paper's numbers in the paper's table formats next to ours, add
+    published CASIAv2-only models (IMDL-BenCo Protocol-MVSS) as a same-training-data reference, and
+    report retention = attacked F1 / clean F1, a scale-free robustness measure comparable with the paper.
+
+Style: light surface; variants use the reference categorical order (blue, orange, aqua, yellow); the
+paper is a neutral grey reference mark; 2 px lines, legend plus direct labels, recessive grid.
 """
 from __future__ import annotations
 
@@ -22,6 +31,8 @@ import pandas as pd  # noqa: E402
 
 ROOT = Path.cwd()
 sys.path.insert(0, str(ROOT))
+from mamqx import degrade  # noqa: E402
+
 FIG, TAB, RES = ROOT / "figures", ROOT / "results" / "tables", ROOT / "results"
 FIG.mkdir(exist_ok=True); TAB.mkdir(parents=True, exist_ok=True)
 
@@ -31,8 +42,11 @@ RUNS = {  # id -> (label, colour)
     "C_consistency": ("C  + query consistency", "#00b894"),
     "D_dqtfilm": ("D  + DQT-FiLM", "#f2a600"),
 }
-SHORT = {"A_baseline": "A", "B_strongaug": "B", "C_consistency": "C", "D_dqtfilm": "D"}
+SHORT = {k: k[0] for k in RUNS}
+PAPER_C = "#7a7a7a"
 DS_LABEL = {"casia1": "CASIAv1", "columbia": "Columbia", "coverage": "COVERAGE"}
+FAM_LABEL = {"jpeg": "JPEG (QF 100–50)", "blur": "Gaussian blur (k 3–23)", "noise": "Gaussian noise (var 3–23)",
+             "scale": "Rescale (×0.5–1.5)", "social": "Social-media chains (ours)"}
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
 
 plt.rcParams.update({
@@ -51,27 +65,79 @@ def save(fig, name):
     print("wrote figures/" + name + ".png")
 
 
-def present_runs(df):
-    return [r for r in RUNS if r in set(df["run"])]
+def write_table(name, md, df=None):
+    (TAB / f"{name}.md").write_text(md.strip() + "\n", encoding="utf-8")
+    if df is not None:
+        df.to_csv(TAB / f"{name}.csv", index=False)
+    print("wrote results/tables/" + name + ".md")
 
 
-# ------------------------------------------------------------------ 1. degradation examples
+def f3(v):
+    return "–" if v is None or (isinstance(v, float) and np.isnan(v)) else f"{v:.3f}"
+
+
+def bold_best(vals):
+    best = np.nanmax([v for v in vals if v is not None] or [np.nan])
+    return [f"**{f3(v)}**" if v is not None and not np.isnan(v) and v == best else f3(v) for v in vals]
+
+
+# ------------------------------------------------------------------ data
+def load_results():
+    p = RES / "per_image"
+    files = sorted(p.glob("*.csv")) if p.exists() else []
+    if not files:
+        return None
+    df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    df = df[df.condition.isin(degrade.CONDITIONS)]
+    df["family"] = df.condition.map(degrade.FAMILY)
+    return df
+
+
+def paper_ref():
+    return pd.read_csv(RES / "paper_reference.csv")
+
+
+def mvss_ref():
+    return pd.read_csv(RES / "reference_protocol_mvss.csv", comment="#")
+
+
+def present(df):
+    return [r for r in RUNS if r in set(df.run)]
+
+
+def dsets(df):
+    return [d for d in DS_LABEL if d in set(df.dataset)]
+
+
+def cond_mean(df, run, ds, cond, metric="f1"):
+    s = df[(df.run == run) & (df.dataset == ds) & (df.condition == cond)][metric]
+    return float(s.mean()) if len(s) else np.nan
+
+
+def family_mean(df, run, ds, fam, metric="f1"):
+    """Paper rule (Tables 11/12): mean over the attack levels of one family (clean excluded)."""
+    s = df[(df.run == run) & (df.dataset == ds) & (df.family == fam)]
+    return float(s.groupby("condition")[metric].mean().mean()) if len(s) else np.nan
+
+
+def pref(ds, cond, metric="f1"):
+    p = paper_ref()
+    s = p[(p.dataset == ds) & (p.condition == cond) & (p.metric == metric)]["value"]
+    return float(s.iloc[0]) if len(s) else np.nan
+
+
+# ------------------------------------------------------------------ figure 1: the degradations
 def fig_conditions():
     from PIL import Image
-
-    from mamqx import degrade
     items = json.loads((ROOT / "data_lists" / "casia1.json").read_text())
     img_p, m_p = items[455]
     img = np.asarray(Image.open(ROOT / "data" / "extract" / img_p).convert("RGB"))
     m = np.asarray(Image.open(ROOT / "data" / "extract" / m_p).convert("L")) > 127
-    conds = ["clean", "jpeg70", "jpeg50", "scale0.5", "social", "blur7", "noise11"]
-    fig, axes = plt.subplots(2, len(conds) + 1, figsize=(2.0 * (len(conds) + 1), 4.3),
-                             gridspec_kw={"height_ratios": [1, 1]})
-    # zoom crop around the tampered region to make artefacts visible
+    conds = ["clean", "jpeg50", "blur11", "noise23", "social", "social_heavy"]
+    fig, axes = plt.subplots(2, len(conds) + 1, figsize=(2.05 * (len(conds) + 1), 4.4))
     ys, xs = np.where(m)
-    cy, cx = int(ys.mean()), int(xs.mean())
     h = 48
-    y0, x0 = np.clip(cy - h, 0, img.shape[0] - 2 * h), np.clip(cx - h, 0, img.shape[1] - 2 * h)
+    y0 = int(np.clip(ys.mean() - h, 0, img.shape[0] - 2 * h)); x0 = int(np.clip(xs.mean() - h, 0, img.shape[1] - 2 * h))
     for ax in axes.ravel():
         ax.axis("off")
     axes[0, 0].imshow(m, cmap="gray"); axes[0, 0].set_title("Ground truth", fontsize=9)
@@ -79,170 +145,225 @@ def fig_conditions():
                     transform=axes[1, 0].transAxes)
     for j, c in enumerate(conds, 1):
         d = degrade.apply_condition(img, c, seed=1).image
-        axes[0, j].imshow(d); axes[0, j].set_title(degrade.CONDITION_LABELS[c], fontsize=9)
+        axes[0, j].imshow(d); axes[0, j].set_title(degrade.CONDITION_LABELS[c].replace(" (", "\n("), fontsize=8.5)
         axes[0, j].add_patch(plt.Rectangle((x0, y0), 2 * h, 2 * h, fill=False, ec="#ec4647", lw=1))
         axes[1, j].imshow(d[y0:y0 + 2 * h, x0:x0 + 2 * h], interpolation="nearest")
-    fig.suptitle("Test-time degradations (CASIAv1 sample); the red box is enlarged below", x=0.01, ha="left",
-                 fontsize=11, fontweight="bold")
+    fig.suptitle("Test-time degradations: the strongest level of each paper attack, and our two social-media chains",
+                 x=0.01, ha="left", fontsize=10.5, fontweight="bold")
     fig.tight_layout()
     save(fig, "fig1_degradations")
 
 
-# ------------------------------------------------------------------ 2. training curves
+# ------------------------------------------------------------------ figure 2: training curves
 def fig_curves():
     runs = [r for r in RUNS if (ROOT / "runs" / r / "train_log.csv").exists()]
     if not runs:
         return
-    conds = ["clean", "jpeg50", "social"]
-    fig, axes = plt.subplots(1, 4, figsize=(13, 3.2))
-    ax = axes[0]
+    fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.3))
     for r in runs:
         lg = pd.read_csv(ROOT / "runs" / r / "train_log.csv")
-        ax.plot(lg["epoch"] + 1, lg["loss"], color=RUNS[r][1], lw=2, label=RUNS[r][0])
-    ax.set_title("Training loss (seg+edge dice)"); ax.set_xlabel("epoch"); ax.set_ylabel("loss")
-    for k, c in enumerate(conds, 1):
-        ax = axes[k]
+        axes[0].plot(lg["epoch"] + 1, lg["loss"], color=RUNS[r][1], lw=2, label=RUNS[r][0])
+    axes[0].set_title("Training loss (0.2 seg + 0.8 edge Dice)"); axes[0].set_xlabel("epoch")
+    for ax, c in zip(axes[1:], ["clean", "social"]):
         for r in runs:
             p = ROOT / "runs" / r / "eval_curve.csv"
             if not p.exists():
                 continue
             cv = pd.read_csv(p).query("condition == @c")
-            ax.plot(cv["epoch"] + 1, cv["f1"], color=RUNS[r][1], lw=2, marker="o", ms=4.5,
-                    mec="white", mew=1.2)
+            ax.plot(cv["epoch"] + 1, cv["f1"], color=RUNS[r][1], lw=2, marker="o", ms=4.5, mec="white", mew=1.2)
             if len(cv):
                 ax.annotate(SHORT[r], (cv["epoch"].iloc[-1] + 1, cv["f1"].iloc[-1]), xytext=(5, 0),
-                            textcoords="offset points", va="center", fontsize=8.5, color=TEXT,
-                            fontweight="bold")
-        ax.set_title(f"CASIAv1 pixel-F1 · {c}"); ax.set_xlabel("epoch"); ax.set_ylim(0, None)
+                            textcoords="offset points", va="center", fontsize=8.5, fontweight="bold")
+        ax.set_title(f"CASIAv1 pixel-F1: {degrade.CONDITION_LABELS[c]}"); ax.set_xlabel("epoch")
+        ax.set_ylim(0, None)
     axes[1].set_ylabel("pixel-F1")
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=len(runs), bbox_to_anchor=(0.5, -0.08))
-    fig.text(0.01, 1.0, "Monitoring curves (test set observed only; the final epoch is always the reported model)",
-             fontsize=8.5, color=TEXT2, ha="left")
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=len(runs), bbox_to_anchor=(0.5, -0.1))
+    fig.text(0.01, -0.16, "Monitoring only (bf16, every 3 epochs). Checkpoints are never selected on the test set: "
+             "the final epoch is the reported model.", fontsize=8, color=TEXT2)
     fig.tight_layout()
     save(fig, "fig2_training_curves")
 
 
-# ------------------------------------------------------------------ helpers on results
-def load_results():
-    p = RES / "per_image"
-    if not p.exists():
-        return None
-    return pd.concat([pd.read_csv(f) for f in sorted(p.glob("*.csv"))])
-
-
-def boot_ci(diff, n=2000, seed=0):
-    rng = np.random.default_rng(seed)
-    idx = rng.integers(0, len(diff), (n, len(diff)))
-    m = diff[idx].mean(1)
-    return np.percentile(m, 2.5), np.percentile(m, 97.5)
-
-
-# ------------------------------------------------------------------ 3. robustness curves
+# ------------------------------------------------------------------ figure 3: per-level robustness curves
 def fig_robustness(df):
-    runs = present_runs(df)
-    dsets = [d for d in DS_LABEL if d in set(df["dataset"])]
-    summ = df.groupby(["run", "dataset", "condition"])["f1"].mean()
-    series = {"JPEG quality factor": (["clean", "jpeg90", "jpeg70", "jpeg50"], ["orig", "90", "70", "50"]),
-              "Rescale factor": (["clean", "scale0.75", "scale0.5"], ["1.0", "0.75", "0.5"])}
-    fig, axes = plt.subplots(len(series), len(dsets), figsize=(3.6 * len(dsets), 5.8), squeeze=False)
-    for i, (xlabel, (conds, ticks)) in enumerate(series.items()):
-        for j, d in enumerate(dsets):
+    runs, dss = present(df), dsets(df)
+    fams = {"jpeg": (["clean"] + [f"jpeg{q}" for q in degrade.PAPER_JPEG], ["none"] + [str(q) for q in degrade.PAPER_JPEG], "JPEG quality factor"),
+            "blur": (["clean"] + [f"blur{k}" for k in degrade.PAPER_BLUR], ["0"] + [str(k) for k in degrade.PAPER_BLUR], "blur kernel size"),
+            "noise": (["clean"] + [f"noise{v}" for v in degrade.PAPER_NOISE], ["0"] + [str(v) for v in degrade.PAPER_NOISE], "noise variance"),
+            "scale": (["scale0.5", "scale0.75", "clean", "scale1.25", "scale1.5"], ["0.5", "0.75", "1", "1.25", "1.5"], "scale factor")}
+    fig, axes = plt.subplots(len(dss), len(fams), figsize=(3.3 * len(fams), 2.75 * len(dss)), squeeze=False, sharey="row")
+    for i, d in enumerate(dss):
+        for j, (fam, (conds, ticks, xl)) in enumerate(fams.items()):
             ax = axes[i, j]
             for r in runs:
-                y = [summ.get((r, d, c), np.nan) for c in conds]
-                ax.plot(range(len(conds)), y, color=RUNS[r][1], lw=2, marker="o", ms=5.5, mec="white", mew=1.2)
-                ax.annotate(SHORT[r], (len(conds) - 1, y[-1]), xytext=(6, 0), textcoords="offset points",
-                            va="center", fontsize=8.5, fontweight="bold")
-            ax.set_xticks(range(len(conds)), ticks); ax.set_xlim(-0.2, len(conds) - 0.6)
-            ax.set_xlabel(xlabel)
+                y = [cond_mean(df, r, d, c) for c in conds]
+                ax.plot(range(len(conds)), y, color=RUNS[r][1], lw=2, marker="o", ms=4.5, mec="white", mew=1)
+            if fam == "scale":  # the paper reports per-level scale results (Table 13)
+                py = [pref(d, c if c != "clean" else "clean") for c in conds]
+                if not np.all(np.isnan(py)):
+                    ax.plot(range(len(conds)), py, color=PAPER_C, lw=1.5, ls="--", marker="D", ms=4)
+            ax.set_xticks(range(len(conds)), ticks, fontsize=8)
+            if i == len(dss) - 1:
+                ax.set_xlabel(xl)
             if i == 0:
-                ax.set_title(DS_LABEL[d])
+                ax.set_title(FAM_LABEL[fam])
             if j == 0:
-                ax.set_ylabel("pixel-F1")
-    handles = [plt.Line2D([], [], color=RUNS[r][1], lw=2, marker="o", ms=5.5, mec="white") for r in runs]
-    fig.legend(handles, [RUNS[r][0] for r in runs], loc="lower center", ncol=len(runs), bbox_to_anchor=(0.5, -0.04))
+                ax.set_ylabel(f"{DS_LABEL[d]}\npixel-F1")
+    handles = [plt.Line2D([], [], color=RUNS[r][1], lw=2, marker="o", ms=5) for r in runs]
+    handles.append(plt.Line2D([], [], color=PAPER_C, lw=1.5, ls="--", marker="D", ms=4))
+    fig.legend(handles, [RUNS[r][0] for r in runs] + ["MAMQ-Net paper, full scale (Table 13)"], loc="lower center",
+               ncol=len(handles), bbox_to_anchor=(0.5, -0.03), fontsize=8.5)
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     save(fig, "fig3_robustness_curves")
 
 
-# ------------------------------------------------------------------ 4. gains vs baseline with CIs
-def fig_delta(df):
-    from mamqx.degrade import CONDITION_LABELS, CONDITIONS
-    runs = [r for r in present_runs(df) if r != "A_baseline"]
-    if "A_baseline" not in set(df["run"]) or not runs:
-        return None
-    dsets = [d for d in DS_LABEL if d in set(df["dataset"])]
-    base = df[df.run == "A_baseline"].set_index(["dataset", "condition", "image"])["f1"]
+# ------------------------------------------------------------------ figure 4: retention vs the paper
+def retention_table(df):
     rows = []
-    for r in runs:
-        cur = df[df.run == r].set_index(["dataset", "condition", "image"])["f1"]
-        for d in dsets:
-            for c in CONDITIONS:
-                try:
-                    diff = (cur.loc[(d, c)] - base.loc[(d, c)]).dropna().values
-                except KeyError:
+    for d in dsets(df):
+        pc = pref(d, "clean")
+        for fam in ["jpeg", "blur", "noise"]:
+            pa = pref(d, f"{fam}_avg")
+            rows.append({"dataset": d, "family": fam, "model": "paper", "clean": pc, "attacked": pa, "retention": pa / pc})
+            for r in present(df):
+                c, a = cond_mean(df, r, d, "clean"), family_mean(df, r, d, fam)
+                rows.append({"dataset": d, "family": fam, "model": r, "clean": c, "attacked": a, "retention": a / c})
+        if d in ("casia1", "columbia"):  # Table 13: mean of the 4 non-unit scale factors
+            pa = np.nanmean([pref(d, f"scale{s}") for s in degrade.PAPER_SCALE])
+            rows.append({"dataset": d, "family": "scale", "model": "paper", "clean": pc, "attacked": pa, "retention": pa / pc})
+        for r in present(df):
+            c, a = cond_mean(df, r, d, "clean"), family_mean(df, r, d, "scale")
+            rows.append({"dataset": d, "family": "scale", "model": r, "clean": c, "attacked": a, "retention": a / c})
+    return pd.DataFrame(rows)
+
+
+def fig_retention(df):
+    rt = retention_table(df)
+    runs, dss = present(df), dsets(df)
+    fams = ["jpeg", "blur", "noise", "scale"]
+    fig, axes = plt.subplots(1, len(dss), figsize=(4.0 * len(dss), 3.6), sharey=True, squeeze=False)
+    for j, d in enumerate(dss):
+        ax = axes[0, j]
+        n = len(runs) + 1
+        off = np.linspace(-0.3, 0.3, n)
+        for k, m in enumerate(["paper"] + runs):
+            s = rt[(rt.dataset == d) & (rt.model == m)].set_index("family").reindex(fams)
+            col = PAPER_C if m == "paper" else RUNS[m][1]
+            ax.scatter(np.arange(len(fams)) + off[k], s["retention"], s=42 if m != "paper" else 46,
+                       marker="D" if m == "paper" else "o", color=col, edgecolor="white", linewidth=1, zorder=3)
+        ax.axhline(1, color="#bdbdbd", lw=1)
+        ax.set_xticks(range(len(fams)), ["JPEG", "Blur", "Noise", "Scale"])
+        ax.set_title(DS_LABEL[d])
+        ax.grid(axis="x", visible=False)
+    axes[0, 0].set_ylabel("retention = attacked F1 / clean F1")
+    handles = [plt.Line2D([], [], color=PAPER_C, marker="D", ls="", ms=6)] + \
+              [plt.Line2D([], [], color=RUNS[r][1], marker="o", ls="", ms=6) for r in runs]
+    fig.legend(handles, ["MAMQ-Net paper (full scale)"] + [RUNS[r][0] for r in runs], loc="lower center",
+               ncol=len(handles), bbox_to_anchor=(0.5, -0.07), fontsize=8.5)
+    fig.text(0.01, 1.01, "Share of clean accuracy kept under each attack family (mean over the paper's attack levels). "
+             "Scale-free, so comparable with the paper despite the 160× smaller training set.", fontsize=8.3, color=TEXT2)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    save(fig, "fig4_retention_vs_paper")
+    return rt
+
+
+# ------------------------------------------------------------------ figure 5: gains over A with CIs
+def boot_ci(x, n=4000, seed=0):
+    rng = np.random.default_rng(seed)
+    m = x[rng.integers(0, len(x), (n, len(x)))].mean(1)
+    return np.percentile(m, 2.5), np.percentile(m, 97.5)
+
+
+def per_image_family(df, run, ds):
+    """Per-image score for each row label: clean, each family's mean over levels, each social chain."""
+    s = df[(df.run == run) & (df.dataset == ds)]
+    out = {"clean": s[s.condition == "clean"].set_index("image")["f1"]}
+    for fam in ["jpeg", "blur", "noise", "scale"]:
+        out[fam] = s[s.family == fam].groupby("image")["f1"].mean()
+    for c in degrade.EXT_CONDITIONS:
+        out[c] = s[s.condition == c].set_index("image")["f1"]
+    return out
+
+
+ROW_LABEL = {"clean": "Clean", "jpeg": "JPEG (mean of 6)", "blur": "Blur (mean of 6)", "noise": "Noise (mean of 6)",
+             "scale": "Rescale (mean of 4)", "social": "Social ×0.75+QF70 (ours)", "social_heavy": "Social ×0.5+QF50 (ours)"}
+
+
+def fig_delta(df):
+    runs = [r for r in present(df) if r != "A_baseline"]
+    if "A_baseline" not in set(df.run) or not runs:
+        return None
+    rows = []
+    for d in dsets(df):
+        base = per_image_family(df, "A_baseline", d)
+        for r in runs:
+            cur = per_image_family(df, r, d)
+            for k in ROW_LABEL:
+                diff = (cur[k] - base[k]).dropna().values
+                if len(diff) == 0:
                     continue
                 lo, hi = boot_ci(diff)
-                rows.append({"run": r, "dataset": d, "condition": c, "delta": diff.mean(), "lo": lo, "hi": hi,
-                             "n": len(diff), "win_rate": float((diff > 0).mean())})
+                rows.append({"run": r, "dataset": d, "row": k, "delta": diff.mean(), "lo": lo, "hi": hi, "n": len(diff),
+                             "win_rate": float((diff > 0).mean()), "loss_rate": float((diff < 0).mean())})
     dd = pd.DataFrame(rows)
-    dd.to_csv(TAB / "delta_vs_A.csv", index=False)
-    fig, axes = plt.subplots(1, len(dsets), figsize=(4.2 * len(dsets), 4.4), sharey=True, squeeze=False)
-    conds = list(CONDITIONS)
-    for j, d in enumerate(dsets):
+    keys = list(ROW_LABEL)
+    fig, axes = plt.subplots(1, len(dsets(df)), figsize=(4.3 * len(dsets(df)), 4.0), sharey=True, squeeze=False)
+    for j, d in enumerate(dsets(df)):
         ax = axes[0, j]
         ax.axvline(0, color="#9c9c9c", lw=1)
-        off = np.linspace(-0.22, 0.22, len(runs))
+        off = np.linspace(-0.22, 0.22, len(runs)) if len(runs) > 1 else [0]
         for k, r in enumerate(runs):
-            s = dd[(dd.run == r) & (dd.dataset == d)].set_index("condition").reindex(conds)
-            yy = np.arange(len(conds)) + off[k]
-            ax.errorbar(s["delta"], yy, xerr=[s["delta"] - s["lo"], s["hi"] - s["delta"]], fmt="o", ms=5.5,
-                        color=RUNS[r][1], ecolor=RUNS[r][1], elinewidth=1.6, capsize=0, mec="white", mew=1)
-        ax.set_yticks(range(len(conds)), [CONDITION_LABELS[c] for c in conds])
-        ax.invert_yaxis(); ax.set_title(DS_LABEL[d]); ax.set_xlabel("Δ pixel-F1 vs A (95% bootstrap CI)")
+            s = dd[(dd.run == r) & (dd.dataset == d)].set_index("row").reindex(keys)
+            yy = np.arange(len(keys)) + off[k]
+            ax.errorbar(s["delta"], yy, xerr=[s["delta"] - s["lo"], s["hi"] - s["delta"]], fmt="o", ms=5,
+                        color=RUNS[r][1], elinewidth=1.6, capsize=0, mec="white", mew=1)
+        ax.axhspan(4.5, 6.5, color="#f4f4f4", zorder=0)
+        ax.set_yticks(range(len(keys)), [ROW_LABEL[k] for k in keys])
+        ax.set_ylim(len(keys) - 0.5, -0.5)
+        ax.set_title(DS_LABEL[d]); ax.set_xlabel("Δ pixel-F1 vs A (95% bootstrap CI)")
         ax.grid(axis="y", visible=False)
     handles = [plt.Line2D([], [], color=RUNS[r][1], marker="o", ls="", ms=6) for r in runs]
-    fig.legend(handles, [RUNS[r][0] for r in runs], loc="lower center", ncol=len(runs), bbox_to_anchor=(0.5, -0.06))
+    fig.legend(handles, [RUNS[r][0] for r in runs], loc="lower center", ncol=len(runs), bbox_to_anchor=(0.5, -0.07))
     fig.tight_layout(rect=(0, 0.04, 1, 1))
-    save(fig, "fig4_gain_vs_baseline")
+    save(fig, "fig5_gain_vs_baseline")
     return dd
 
 
-# ------------------------------------------------------------------ 5. qualitative grid
-def fig_qualitative(n_images=4, conds=("clean", "social")):
+# ------------------------------------------------------------------ figure 6: qualitative grid
+def fig_qualitative(conds=("clean", "social_heavy")):
     import torch
     from PIL import Image
 
-    from mamqx import degrade
     from mamqx.data import ForgeryDataset, load_list
     from mamqx.evaluate import DATA_ROOT, LISTS, load_run
     runs = [r for r in RUNS if (ROOT / "runs" / r / "model_final.pt").exists()]
     if not runs:
         return
     items = load_list(LISTS / "casia1.json", DATA_ROOT)
-    pick = [items[i] for i in (12, 455, 610, 880)][:n_images]
+    pick = [items[i] for i in (12, 455, 610, 880)]
     preds = {}
     for r in runs:
         model, cfg = load_run(ROOT / "runs" / r)
+        model.eval()
         for c in conds:
             ds = ForgeryDataset(pick, condition=c)
             for i in range(len(pick)):
                 b = ds[i]
-                with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+                with torch.no_grad():
                     out = model(b["image"][None].cuda(), b["mask"][None].cuda(), b["edge_mask"][None].cuda(),
                                 qt=b["qt"][None].cuda() if cfg.get("dqt_film") else None)
                 preds[(r, c, i)] = out["pred"][0, 0].float().cpu().numpy()
         del model; torch.cuda.empty_cache()
     cols = 2 + len(runs)
-    fig, axes = plt.subplots(len(pick) * len(conds), cols, figsize=(1.75 * cols, 1.8 * len(pick) * len(conds)))
+    fig, axes = plt.subplots(len(pick) * len(conds), cols, figsize=(1.7 * cols, 1.75 * len(pick) * len(conds)))
     for i, (ip, mp) in enumerate(pick):
         img = np.asarray(Image.open(ip).convert("RGB")); gt = np.asarray(Image.open(mp).convert("L")) > 127
         for k, c in enumerate(conds):
             row = i * len(conds) + k
-            d = degrade.apply_condition(img, c, seed=1).image
-            axes[row, 0].imshow(d); axes[row, 1].imshow(gt, cmap="gray")
-            axes[row, 0].set_ylabel(degrade.CONDITION_LABELS[c], fontsize=8, rotation=90)
+            axes[row, 0].imshow(degrade.apply_condition(img, c, seed=1).image)
+            axes[row, 1].imshow(gt, cmap="gray")
+            axes[row, 0].set_ylabel("clean" if c == "clean" else "×0.5+QF50", fontsize=8)
             for j, r in enumerate(runs):
                 axes[row, 2 + j].imshow(preds[(r, c, i)], cmap="gray", vmin=0, vmax=1)
     for j, t in enumerate(["Input", "Ground truth"] + [SHORT[r] for r in runs]):
@@ -251,47 +372,93 @@ def fig_qualitative(n_images=4, conds=("clean", "social")):
         ax.set_xticks([]); ax.set_yticks([]); ax.grid(False)
         for s in ax.spines.values():
             s.set_visible(False)
-    fig.suptitle("Predicted tamper probability on CASIAv1 (rows: clean / social-media degradation)", x=0.01,
-                 ha="left", fontsize=10.5, fontweight="bold")
+    fig.suptitle("Predicted tamper probability on CASIAv1 (row pairs: clean / social heavy)", x=0.01, ha="left",
+                 fontsize=10.5, fontweight="bold")
     fig.tight_layout()
-    save(fig, "fig5_qualitative")
+    save(fig, "fig6_qualitative")
 
 
 # ------------------------------------------------------------------ tables
-def tables(df, dd):
-    from mamqx.degrade import CONDITION_LABELS, CONDITIONS
-    runs = present_runs(df)
-    summ = df.groupby(["run", "dataset", "condition"])[["f1", "iou", "auc"]].mean().reset_index()
-    summ.to_csv(TAB / "summary_long.csv", index=False)
-    lines = []
-    for d in [x for x in DS_LABEL if x in set(df["dataset"])]:
-        lines.append(f"\n**{DS_LABEL[d]}** (n = {df[(df.dataset == d)]['image'].nunique()}) - pixel-F1; best per row in bold\n")
-        lines.append("| Condition | " + " | ".join(SHORT[r] for r in runs) + " |")
-        lines.append("|---|" + "---:|" * len(runs))
-        for c in CONDITIONS:
-            vals = [summ.query("run==@r and dataset==@d and condition==@c")["f1"] for r in runs]
-            vals = [float(v.iloc[0]) if len(v) else np.nan for v in vals]
-            best = np.nanmax(vals)
-            cells = [f"**{v:.3f}**" if v == best else f"{v:.3f}" for v in vals]
-            lines.append(f"| {CONDITION_LABELS[c]} | " + " | ".join(cells) + " |")
-        # robustness average (all non-clean conditions)
-        avg = [summ.query("run==@r and dataset==@d and condition!='clean'")["f1"].mean() for r in runs]
-        best = np.nanmax(avg)
-        lines.append("| *Mean of 8 degraded* | " + " | ".join(f"**{v:.3f}**" if v == best else f"{v:.3f}" for v in avg) + " |")
-    (TAB / "main_f1.md").write_text("\n".join(lines).strip() + "\n")
-    # compact all-metric table: clean and mean-degraded
-    comp = []
+def tables(df, rt, dd):
+    runs, dss = present(df), dsets(df)
+    dl = [DS_LABEL[d] for d in dss]
+    mv = mvss_ref().set_index("model")
+
+    # T1 - clean localisation, paper Table 1 layout, with same-training-data references
+    L = ["Pixel-level F1 on clean test images (threshold 0.5, mean over tampered images), as in the paper's Table 1.",
+         "", "| Model | Training data | Epochs | " + " | ".join(dl) + " | Avg |", "|---|---|---:|" + "---:|" * (len(dss) + 1)]
+    pv = [pref(d, "clean") for d in dss]
+    L.append(f"| MAMQ-Net, paper (Table 1) | Protocol-CAT, 826k images | 150 | " + " | ".join(f3(v) for v in pv) + f" | {f3(np.mean(pv))} |")
+    for m in ["TruFor", "IML-ViT", "CAT-Net", "MVSS-Net"]:
+        v = [float(mv.loc[m, d]) for d in dss]
+        L.append(f"| {m} (IMDL-BenCo, Protocol-MVSS) | CASIAv2, 5k images | {mv.loc[m, 'epochs']} | " + " | ".join(f3(x) for x in v) + f" | {f3(np.mean(v))} |")
+    allv = {r: [cond_mean(df, r, d, "clean") for d in dss] for r in runs}
+    best = [max(allv[r][i] for r in runs) for i in range(len(dss))]
     for r in runs:
-        for d in [x for x in DS_LABEL if x in set(df["dataset"])]:
-            s = summ.query("run==@r and dataset==@d")
-            cl, dg = s[s.condition == "clean"], s[s.condition != "clean"]
-            comp.append({"Variant": SHORT[r], "Dataset": DS_LABEL[d],
-                         "F1 clean": cl.f1.iloc[0], "IoU clean": cl.iou.iloc[0], "AUC clean": cl.auc.iloc[0],
-                         "F1 degraded": dg.f1.mean(), "IoU degraded": dg.iou.mean(), "AUC degraded": dg.auc.mean()})
-    comp = pd.DataFrame(comp)
-    comp.to_csv(TAB / "compact_metrics.csv", index=False)
-    (TAB / "compact_metrics.md").write_text(comp.to_markdown(index=False, floatfmt=".3f") + "\n")
-    print("wrote results/tables/main_f1.md, compact_metrics.md")
+        cells = [f"**{f3(v)}**" if v == best[i] else f3(v) for i, v in enumerate(allv[r])]
+        L.append(f"| **{RUNS[r][0].strip()}** (ours) | CASIAv2, 5k images | 15 | " + " | ".join(cells) + f" | {f3(np.mean(allv[r]))} |")
+    L += ["", "AUC and IoU on clean images (paper: Table 1 AUC, Table 8 IoU).", "",
+          "| Model | " + " | ".join(f"{x} AUC" for x in dl) + " | " + " | ".join(f"{x} IoU" for x in dl) + " |",
+          "|---|" + "---:|" * (2 * len(dss))]
+    L.append("| MAMQ-Net, paper | " + " | ".join(f3(pref(d, "clean", "auc")) for d in dss) + " | "
+             + " | ".join(f3(pref(d, "clean", "iou")) for d in dss) + " |")
+    for r in runs:
+        L.append(f"| {SHORT[r]} | " + " | ".join(f3(cond_mean(df, r, d, "clean", "auc")) for d in dss) + " | "
+                 + " | ".join(f3(cond_mean(df, r, d, "clean", "iou")) for d in dss) + " |")
+    write_table("T1_clean_vs_paper", "\n".join(L))
+
+    # T2 - attacks, paper Tables 11/12 layout + retention
+    L = ["Average pixel-F1 over the paper's attack levels (JPEG QF 100–50, blur k 3–23, noise var 3–23), as in "
+         "the paper's Tables 11–12; in brackets, retention = attacked F1 / clean F1.", "",
+         "| Model | " + " | ".join(f"{x} {f}" for x in dl for f in ("JPEG", "Blur", "Noise")) + " |",
+         "|---|" + "---:|" * (3 * len(dss))]
+    def cell(m, d, fam):
+        s = rt[(rt.model == m) & (rt.dataset == d) & (rt.family == fam)]
+        return (float(s.attacked.iloc[0]), float(s.retention.iloc[0])) if len(s) else (np.nan, np.nan)
+    L.append("| MAMQ-Net, paper (full scale) | " + " | ".join(
+        f"{f3(a)} ({r_:.2f})" for d in dss for a, r_ in [cell("paper", d, f) for f in ("jpeg", "blur", "noise")]) + " |")
+    for r in runs:
+        L.append(f"| {RUNS[r][0].strip()} | " + " | ".join(
+            f"{f3(a)} ({r_:.2f})" for d in dss for a, r_ in [cell(r, d, f) for f in ("jpeg", "blur", "noise")]) + " |")
+    write_table("T2_attacks_vs_paper", "\n".join(L), rt)
+
+    # T3 - scale, paper Table 13 layout
+    sc = ["scale0.5", "scale0.75", "clean", "scale1.25", "scale1.5"]
+    sd = [d for d in ("casia1", "columbia") if d in dss]
+    L = ["Pixel-F1 under rescaling, as in the paper's Table 13 (Avg = mean of the five factors, ×1 included).", "",
+         "| Model | " + " | ".join(f"{DS_LABEL[d]} {s}" for d in sd for s in ("0.5", "0.75", "1", "1.25", "1.5", "Avg")) + " |",
+         "|---|" + "---:|" * (6 * len(sd))]
+    def srow(getter):
+        out = []
+        for d in sd:
+            v = [getter(d, c) for c in sc]
+            out += [f3(x) for x in v] + [f3(np.mean(v))]
+        return out
+    L.append("| MAMQ-Net, paper (full scale) | " + " | ".join(srow(lambda d, c: pref(d, c))) + " |")
+    for r in runs:
+        L.append(f"| {RUNS[r][0].strip()} | " + " | ".join(srow(lambda d, c, r=r: cond_mean(df, r, d, c))) + " |")
+    write_table("T3_scale_vs_paper", "\n".join(L))
+
+    # T4 - variants head to head: every row of the gain figure, with CI and win rate
+    if dd is not None and len(dd):
+        L = ["Change in pixel-F1 relative to A (per-image paired differences; 95% bootstrap CI; win rate = share of "
+             "images where the variant beats A). Bold: CI excludes 0.", ""]
+        for d in dss:
+            L += [f"**{DS_LABEL[d]}**", "", "| Condition | A | " + " | ".join(f"Δ{SHORT[r]} [95% CI] (win %)" for r in runs if r != "A_baseline") + " |",
+                  "|---|---:|" + "---:|" * (len(runs) - 1)]
+            base = per_image_family(df, "A_baseline", d)
+            for k, lab in ROW_LABEL.items():
+                cells = []
+                for r in [x for x in runs if x != "A_baseline"]:
+                    s = dd[(dd.run == r) & (dd.dataset == d) & (dd.row == k)]
+                    if not len(s):
+                        cells.append("–"); continue
+                    s = s.iloc[0]
+                    txt = f"{s.delta:+.3f} [{s.lo:+.3f}, {s.hi:+.3f}] ({100 * s.win_rate:.0f}%)"
+                    cells.append(f"**{txt}**" if s.lo > 0 or s.hi < 0 else txt)
+                L.append(f"| {lab} | {f3(float(base[k].mean()))} | " + " | ".join(cells) + " |")
+            L.append("")
+        write_table("T4_variants_vs_A", "\n".join(L), dd)
 
 
 if __name__ == "__main__":
@@ -304,13 +471,12 @@ if __name__ == "__main__":
     if want("curves"):
         fig_curves()
     df = load_results()
-    dd = None
     if df is not None:
+        rt = fig_retention(df) if (want("retention") or want("tables")) else None
         if want("robustness"):
             fig_robustness(df)
-        if want("delta") or want("tables"):
-            dd = fig_delta(df)
+        dd = fig_delta(df) if (want("delta") or want("tables")) else None
         if want("tables"):
-            tables(df, dd)
+            tables(df, rt, dd)
     if want("qualitative"):
         fig_qualitative()

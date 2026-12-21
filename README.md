@@ -15,18 +15,46 @@ re-encoding and social-media resizing (paper, Appendix M).
 
 The report, with all tables and figures, is in [`report/`](report/). Results are in [`results/`](results/) and figures in [`figures/`](figures/).
 
-## Scope: what is and is not reproduced
+## Comparing with the paper: what is matched and what is not
 
-The paper trains on Protocol-CAT (826,556 images) for 150 epochs on two RTX 4090s. This study had a
-12-hour budget on **one RTX 5080 (16 GB)**, so every variant trains on **CASIAv2 (5,123 tampered
-images, corrected masks) for 15 epochs** at 512×512 with batch size 32. The optimiser and schedule
-follow the authors' script. Absolute scores are therefore below the paper's numbers. **The
-comparisons are between variants trained under the same protocol and seed**, and the final epoch is
-always the reported model: test data is never used to pick a checkpoint.
+The paper's model was trained on Protocol-CAT (826,556 images, 150 epochs, two RTX 4090s). This study
+had about 12 hours on **one RTX 5080 (16 GB)**, so every variant trains on **CASIAv2 only (5,123
+tampered images, corrected masks) for 15 epochs**. Training scale is the only intended difference;
+everything that decides what a number means is the authors' own:
 
-Test sets are CASIAv1 (920), Columbia (180) and COVERAGE (100; 9 of its masks ship at the wrong size and are resized to their image, nearest neighbour). The paper also uses NIST16,
-which needs NIST registration. Columbia comes from a Kaggle mirror of the official release, because
-the official server refused automated downloads.
+| | Paper | This study | How it is checked |
+|---|---|---|---|
+| Model code | official repo | the same code, vendored unmodified (commit 4915518) | `third_party/UPSTREAM.md` |
+| Pretrained weights | MiT-B3 ImageNet, Noiseprint++ (TruFor) | the same; strict loading plus a per-tensor check | `scripts/convert_mit.py`, `MAMQX._check_backbones` |
+| Loss, optimiser, LR schedule, batch size 32, 512 px | authors' script | the same (batch 32 via 4 × 8 accumulation; bf16) | `configs/A_baseline.yaml` |
+| Training augmentation (variant A) | IMDLBenCo defaults | IMDLBenCo's own transforms | `mamqx/data.py` |
+| **Training data / epochs** | **Protocol-CAT 826k / 150** | **CASIAv2 5.1k / 15** | the one deliberate difference |
+| Test pipeline (resize to 512, mask binarisation) | IMDLBenCo `--if_resizing` | identical tensors | `tests/test_protocol.py` |
+| Metrics | IMDLBenCo PixelF1/IOU/AUC, threshold 0.5, "origin" mode, mean over images, fp32 | the same evaluator classes, fp32 | `mamqx/metrics.py`, `tests/test_protocol.py` |
+| Robustness attacks | IMDLBenCo wrappers: JPEG QF 100–50, blur k 3–23, noise 3–23 | identical outputs | `tests/test_protocol.py` |
+| Scale test (Table 13) | factors 0.5–1.5, interpolation not stated | factors 0.5–1.5, OpenCV bilinear (assumed) | stated as an assumption |
+| Test sets | CASIAv1, Columbia, COVERAGE, NIST16 | CASIAv1 (920), Columbia (180), COVERAGE (100) | NIST16 needs registration, so it is omitted |
+
+Because the training scale differs, results are read on three levels, each a fair comparison of its own kind:
+
+1. **Variants against each other (the study's claims).** A, B, C and D share data, schedule, seed and
+   evaluation, so their differences are attributable to the changes. Gains carry per-image paired 95%
+   bootstrap CIs.
+2. **Against published models trained on the same data.** IMDL-BenCo's Protocol-MVSS trains on CASIAv2
+   only and tests with the same evaluator (TruFor, IML-ViT, CAT-Net, MVSS-Net; 150–200 epochs). This shows
+   whether our 15-epoch baseline is a competent model at this data scale.
+3. **Against the paper, without matching scale.** Absolute numbers sit next to the paper's in its own
+   table formats (Tables 1, 11–13), but they are not expected to match. The scale-free quantity is
+   **retention**, attacked F1 / clean F1: the share of clean accuracy a model keeps under each attack.
+
+Notes on the protocol: the noise attack's parameter is a *variance* in the authors' code
+(albumentations `GaussNoise(var_limit)`), although the paper's text calls it a standard deviation. Its
+σ is therefore 1.7–4.8 grey levels, and we follow the code, since the code produced the paper's numbers.
+Our two "social-media" chains (down-scale, then JPEG, then back up) are an extra stress test aimed at
+the paper's Appendix M limitation. They are reported separately and are not part of the paper protocol.
+COVERAGE ships 9 masks at the wrong size; they are resized to their images (nearest neighbour).
+Columbia comes from a Kaggle mirror of the official release, because the official server refused automated downloads.
+The final epoch is always the reported model: no test data is used for model selection.
 
 ## Reproduce
 
@@ -52,7 +80,8 @@ bash scripts/download.sh
     configs/A_baseline.yaml configs/B_strongaug.yaml configs/C_consistency.yaml configs/D_dqtfilm.yaml
 #    (or run it in the foreground: .venv/Scripts/python.exe scripts/run_queue.py configs/*.yaml)
 
-# 4. evaluate (9 conditions x 3 test sets) and build figures and tables
+# 4. check the evaluation reproduces IMDLBenCo exactly, evaluate (25 conditions x 3 test sets), build figures/tables
+.venv/Scripts/python.exe tests/test_protocol.py
 .venv/Scripts/python.exe -m mamqx.evaluate --runs A_baseline B_strongaug C_consistency D_dqtfilm
 .venv/Scripts/python.exe scripts/make_figures.py
 ```
@@ -70,10 +99,11 @@ mamqx/                 study code (imports the upstream model; never edits it)
   metrics.py           per-image pixel F1 / IoU (IMDLBenCo "origin" mode) and exact per-image AUC
   train.py, evaluate.py
 configs/               one YAML per variant (all keys explicit)
+tests/                 parity checks against the authors' IMDLBenCo evaluation
 scripts/               download, weight conversion, data prep, queue/launcher, figures, speed benchmark
 third_party/MAMQ-Net/  official code, vendored unmodified at commit 4915518 (MIT)
 data_lists/            the exact image/mask pairs used (relative paths)
-results/               per-image metrics (CSV), summary tables
+results/               per-image metrics (CSV), tables (results/tables), paper and Protocol-MVSS reference numbers
 figures/               all report figures (PNG + SVG)
 report/                the compact report
 runs/<variant>/        (git-ignored) checkpoints, train_log.csv, eval_curve.csv, code snapshot
