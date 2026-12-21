@@ -10,7 +10,7 @@ re-encoding and social-media resizing (paper, Appendix M).
 |---|---|---|
 | **A** Baseline | Upstream model and IMDLBenCo augmentations, unchanged (faithful reproduction) | `configs/A_baseline.yaml` |
 | **B** Degradation training | A, with the training post-processing matched to the robustness tests: rescale ×U(0.5, 1) (p 0.4) and JPEG QF 50–100 (p 0.6), replacing JPEG QF 70–100 (p 0.2) | `configs/B_strongaug.yaml` |
-| **C** Query consistency | B, plus a heavily degraded second view of every sample (rescale ×0.5–0.8, then JPEG QF 45–60). A cosine consistency loss ties its tamper-aware query embeddings Q1–Q4 to those of the first view (stop-gradient) | `configs/C_consistency.yaml` |
+| **C** Query consistency | B, plus a heavily degraded second view of every sample (rescale ×0.5–0.8, then JPEG QF 45–60). A cosine consistency loss (weight 0.5) ties its tamper-aware query embeddings Q1–Q4 to those of the first view (stop-gradient), after both are centred by a running mean of clean-view queries. Without centring the loss is degenerate: queries of different images are already more alike than two views of one image (`scripts/diagnose_queries.py`) | `configs/C_consistency.yaml` |
 | **C0** Control for C | C without the consistency loss: the same paired views, both supervised. Separates the loss from the extra supervision | `configs/C0_pairedctrl.yaml` |
 | **D** DQT-FiLM | C, with the JPEG quantisation tables (the DQT header) fed through an MLP that applies FiLM to the noise branch (MNFM output and the noise features at all four stages). Zero-initialised, so it starts out identical to C | `configs/D_dqtfilm.yaml` |
 
