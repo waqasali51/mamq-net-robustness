@@ -32,7 +32,7 @@ everything that decides what a number means is the authors' own:
 | Test pipeline (resize to 512, mask binarisation) | IMDLBenCo `--if_resizing` | identical tensors | `tests/test_protocol.py` |
 | Metrics | IMDLBenCo PixelF1/IOU/AUC, threshold 0.5, "origin" mode, mean over images, fp32 | the same evaluator classes, fp32 | `mamqx/metrics.py`, `tests/test_protocol.py` |
 | Robustness attacks | IMDLBenCo wrappers: JPEG QF 100–50, blur k 3–23, noise 3–23 | identical outputs | `tests/test_protocol.py` |
-| Scale test (Table 13) | factors 0.5–1.5, interpolation not stated | factors 0.5–1.5, OpenCV bilinear (assumed) | stated as an assumption |
+| Scale test (Table 13) | factors 0.5–1.5, procedure not stated | resize by the factor (OpenCV bilinear), then the standard 512 resize | **not comparable**: at ×0.5 our model scores 0.64 on CASIAv1 against the paper's 0.42, so the procedures differ; scale is compared only between our variants |
 | Test sets | CASIAv1, Columbia, COVERAGE, NIST16 | CASIAv1 (920), Columbia (180), COVERAGE (100) | NIST16 needs registration, so it is omitted |
 
 Because the training scale differs, results are read on three levels, each a fair comparison of its own kind:

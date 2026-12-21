@@ -202,7 +202,7 @@ def fig_robustness(df):
                 ax.plot(range(len(conds)), y, color=RUNS[r][1], lw=2, marker="o", ms=4.5, mec="white", mew=1)
             if fam == "scale":  # the paper reports per-level scale results (Table 13)
                 py = [pref(d, c if c != "clean" else "clean") for c in conds]
-                if not np.all(np.isnan(py)):
+                if np.sum(~np.isnan(py)) > 1:
                     ax.plot(range(len(conds)), py, color=PAPER_C, lw=1.5, ls="--", marker="D", ms=4)
             ax.set_xticks(range(len(conds)), ticks, fontsize=8)
             if i == len(dss) - 1:
@@ -224,7 +224,7 @@ def retention_table(df):
     rows = []
     for d in dsets(df):
         pc = pref(d, "clean")
-        for fam in ["jpeg", "blur", "noise"]:
+        for fam in ["jpeg", "blur", "noise"]:  # paper Tables 11-12
             pa = pref(d, f"{fam}_avg")
             rows.append({"dataset": d, "family": fam, "model": "paper", "clean": pc, "attacked": pa, "retention": pa / pc})
             for r in present(df):
@@ -242,8 +242,8 @@ def retention_table(df):
 def fig_retention(df):
     rt = retention_table(df)
     runs, dss = present(df), dsets(df)
-    fams = ["jpeg", "blur", "noise", "scale"]
-    fig, axes = plt.subplots(1, len(dss), figsize=(4.0 * len(dss), 3.6), sharey=True, squeeze=False)
+    fams = ["jpeg", "blur", "noise"]  # scale excluded: the paper does not specify its rescaling procedure
+    fig, axes = plt.subplots(1, len(dss), figsize=(3.4 * len(dss), 3.6), sharey=True, squeeze=False)
     for j, d in enumerate(dss):
         ax = axes[0, j]
         n = len(runs) + 1
@@ -254,7 +254,7 @@ def fig_retention(df):
             ax.scatter(np.arange(len(fams)) + off[k], s["retention"], s=42 if m != "paper" else 46,
                        marker="D" if m == "paper" else "o", color=col, edgecolor="white", linewidth=1, zorder=3)
         ax.axhline(1, color="#bdbdbd", lw=1)
-        ax.set_xticks(range(len(fams)), ["JPEG", "Blur", "Noise", "Scale"])
+        ax.set_xticks(range(len(fams)), ["JPEG", "Blur", "Noise"])
         ax.set_title(DS_LABEL[d])
         ax.grid(axis="x", visible=False)
     axes[0, 0].set_ylabel("retention = attacked F1 / clean F1")
@@ -263,7 +263,7 @@ def fig_retention(df):
     fig.legend(handles, ["MAMQ-Net paper (full scale)"] + [RUNS[r][0] for r in runs], loc="lower center",
                ncol=len(handles), bbox_to_anchor=(0.5, -0.07), fontsize=8.5)
     fig.text(0.01, 1.01, "Share of clean accuracy kept under each attack family (mean over the paper's attack levels). "
-             "Scale-free, so comparable with the paper despite the 160× smaller training set.", fontsize=8.3, color=TEXT2)
+             "Scale-free, so comparable with the paper despite the 160× smaller training set.\nRescaling is left out: the paper does not state how it rescales, and at ×0.5 our small model beats the full-scale one, so the procedures must differ (Table 3).", fontsize=8.3, color=TEXT2)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     save(fig, "fig4_retention_vs_paper")
     return rt
@@ -386,13 +386,14 @@ def tables(df, rt, dd):
     mv = mvss_ref().set_index("model")
 
     # T1 - clean localisation, paper Table 1 layout, with same-training-data references
-    L = ["Pixel-level F1 on clean test images (threshold 0.5, mean over tampered images), as in the paper's Table 1.",
+    L = ["Pixel-level F1 on clean test images (threshold 0.5, mean over tampered images), as in the paper's Table 1. "
+         "Bold: best of our variants. Protocol-MVSS rows: IMDL-BenCo Table 3, same training set and evaluator.",
          "", "| Model | Training data | Epochs | " + " | ".join(dl) + " | Avg |", "|---|---|---:|" + "---:|" * (len(dss) + 1)]
     pv = [pref(d, "clean") for d in dss]
     L.append(f"| MAMQ-Net, paper (Table 1) | Protocol-CAT, 826k images | 150 | " + " | ".join(f3(v) for v in pv) + f" | {f3(np.mean(pv))} |")
     for m in ["TruFor", "IML-ViT", "CAT-Net", "MVSS-Net"]:
         v = [float(mv.loc[m, d]) for d in dss]
-        L.append(f"| {m} (IMDL-BenCo, Protocol-MVSS) | CASIAv2, 5k images | {mv.loc[m, 'epochs']} | " + " | ".join(f3(x) for x in v) + f" | {f3(np.mean(v))} |")
+        L.append(f"| {m} (IMDL-BenCo, Protocol-MVSS) | CASIAv2, 5k images | {int(float(mv.loc[m, 'epochs']))} | " + " | ".join(f3(x) for x in v) + f" | {f3(np.mean(v))} |")
     allv = {r: [cond_mean(df, r, d, "clean") for d in dss] for r in runs}
     best = [max(allv[r][i] for r in runs) for i in range(len(dss))]
     for r in runs:
@@ -426,7 +427,10 @@ def tables(df, rt, dd):
     # T3 - scale, paper Table 13 layout
     sc = ["scale0.5", "scale0.75", "clean", "scale1.25", "scale1.5"]
     sd = [d for d in ("casia1", "columbia") if d in dss]
-    L = ["Pixel-F1 under rescaling, as in the paper's Table 13 (Avg = mean of the five factors, ×1 included).", "",
+    L = ["Pixel-F1 under rescaling, as in the paper's Table 13 (Avg = mean of the five factors, ×1 included). "
+         "Caution: the paper does not state its rescaling procedure; ours resizes by the factor (bilinear) before the "
+         "standard 512 resize. Our ×0.5 scores exceed the full-scale paper model, so the two procedures evidently "
+         "differ, and these rows are not compared with the paper.", "",
          "| Model | " + " | ".join(f"{DS_LABEL[d]} {s}" for d in sd for s in ("0.5", "0.75", "1", "1.25", "1.5", "Avg")) + " |",
          "|---|" + "---:|" * (6 * len(sd))]
     def srow(getter):
