@@ -447,7 +447,8 @@ def tables(df, rt, dd):
     # T4 - variants head to head: every row of the gain figure, with CI and win rate
     if dd is not None and len(dd):
         L = ["Change in pixel-F1 relative to A (per-image paired differences; 95% bootstrap CI; win rate = share of "
-             "images where the variant beats A). Bold: CI excludes 0.", ""]
+             "images where the variant beats A; ties, often both 0, make up the rest). Bold: CI excludes 0. "
+             "CIs cover test-set sampling only; with a single training seed, run-to-run variance is not included.", ""]
         for d in dss:
             L += [f"**{DS_LABEL[d]}**", "", "| Condition | A | " + " | ".join(f"Δ{SHORT[r]} [95% CI] (win %)" for r in runs if r != "A_baseline") + " |",
                   "|---|---:|" + "---:|" * (len(runs) - 1)]

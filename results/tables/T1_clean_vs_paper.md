@@ -7,7 +7,8 @@ Pixel-level F1 on clean test images (threshold 0.5, mean over tampered images), 
 | IML-ViT (IMDL-BenCo, Protocol-MVSS) | CASIAv2, 5k images | 200 | 0.721 | 0.780 | 0.435 | 0.645 |
 | CAT-Net (IMDL-BenCo, Protocol-MVSS) | CASIAv2, 5k images | 200 | 0.581 | 0.584 | 0.296 | 0.487 |
 | MVSS-Net (IMDL-BenCo, Protocol-MVSS) | CASIAv2, 5k images | 200 | 0.534 | 0.386 | 0.259 | 0.393 |
-| **A  Baseline (faithful)** (ours) | CASIAv2, 5k images | 15 | **0.729** | **0.909** | **0.254** | 0.630 |
+| **A  Baseline (faithful)** (ours) | CASIAv2, 5k images | 15 | 0.729 | **0.909** | **0.254** | 0.630 |
+| **B  + degradation training** (ours) | CASIAv2, 5k images | 15 | **0.748** | 0.790 | 0.169 | 0.569 |
 
 AUC and IoU on clean images (paper: Table 1 AUC, Table 8 IoU).
 
@@ -15,3 +16,4 @@ AUC and IoU on clean images (paper: Table 1 AUC, Table 8 IoU).
 |---|---:|---:|---:|---:|---:|---:|
 | MAMQ-Net, paper | 0.985 | 0.943 | 0.931 | 0.832 | 0.935 | 0.617 |
 | A | 0.939 | 0.970 | 0.827 | 0.668 | 0.884 | 0.214 |
+| B | 0.956 | 0.936 | 0.787 | 0.682 | 0.754 | 0.146 |
