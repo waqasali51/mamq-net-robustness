@@ -1,8 +1,11 @@
-"""Benchmark MAMQ train-step memory/speed on random data (random weights)."""
+"""Benchmark MAMQ train-step memory/speed on random data (random weights).
+
+Usage (repo root): python scripts/bench_speed.py --size 512 --bs 4 --amp bf16
+"""
 import sys, os, time, argparse, torch, warnings
 warnings.filterwarnings("ignore")
 ap = argparse.ArgumentParser()
-ap.add_argument("--repo", required=True); ap.add_argument("--size", type=int, default=512)
+ap.add_argument("--repo", default="third_party/MAMQ-Net/MAMQ-Net"); ap.add_argument("--size", type=int, default=512)
 ap.add_argument("--bs", type=int, default=8); ap.add_argument("--amp", default="fp16")
 ap.add_argument("--steps", type=int, default=15); ap.add_argument("--cl", action="store_true")
 a = ap.parse_args()
