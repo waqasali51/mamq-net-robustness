@@ -20,6 +20,7 @@ import json
 from pathlib import Path
 
 import albumentations as albu
+import cv2
 import numpy as np
 import torch
 from IMDLBenCo.transforms import EdgeMaskGenerator, get_albu_transforms
@@ -90,6 +91,8 @@ class ForgeryDataset(Dataset):
                 out.update(image2=x2, qt2=q2)
         else:
             d = degrade.apply_condition(img, self.condition, seed=self.seed * 100003 + idx)
+            if d.image.shape[:2] != gt3.shape[:2]:  # scale{s}: the mask follows the image (IMDLBenCo
+                gt3 = cv2.resize(gt3, d.image.shape[1::-1], interpolation=cv2.INTER_NEAREST)  # transforms both)
             # DQT = tables of the most recent JPEG encode in the image's history (same rule as training)
             x, m, e, q = self._finish(d.image, gt3, d.qtables or qt)
             out.update(image=x, mask=m, edge_mask=e, qt=q)

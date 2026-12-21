@@ -1,27 +1,24 @@
-"""Pixel-level localisation metrics, computed per image and averaged over images.
+"""Pixel-level localisation metrics, computed exactly as the MAMQ-Net authors compute them.
 
-F1 and IoU follow IMDLBenCo's PixelF1/PixelIOU "origin" mode (per-image confusion matrix at
-threshold 0.5, then the mean over images), which is how MAMQ-Net reports its numbers.
-AUC is the per-image pixel ROC-AUC, computed exactly over 1001 score bins, then averaged.
+The per-image scores come from IMDLBenCo's own evaluator classes, configured as in the authors'
+test.py: PixelF1, PixelIOU and PixelAUC, threshold 0.5, mode "origin". The IMDLBenCo tester then sums
+the per-image scores and divides by the number of images, so a dataset score is the plain mean over
+images (evaluate.py does the same). Conventions inherited from IMDLBenCo, kept for faithfulness:
+an image whose mask has no tampered pixel scores F1 = IoU = 0 and AUC = 0; tied scores are not
+specially handled by the AUC (argsort + trapezoid rule).
 """
 import torch
+from IMDLBenCo.evaluation import PixelAUC, PixelF1, PixelIOU
 
-EPS = 1e-8
+_F1 = PixelF1(threshold=0.5, mode="origin")
+_IOU = PixelIOU(threshold=0.5, mode="origin")
+_AUC = PixelAUC(threshold=0.5, mode="origin")
 
 
-def batch_metrics(prob: torch.Tensor, gt: torch.Tensor, thr: float = 0.5, bins: int = 1001):
-    """prob, gt: (B, 1, H, W). Returns dict of per-image tensors (B,)."""
-    prob, gt = prob.float().flatten(1), (gt.float().flatten(1) > 0.5).float()
-    pred = (prob > thr).float()
-    tp, fp, fn = (pred * gt).sum(1), (pred * (1 - gt)).sum(1), ((1 - pred) * gt).sum(1)
-    f1 = 2 * tp / (2 * tp + fp + fn + EPS)
-    iou = tp / (tp + fp + fn + EPS)
-    # exact AUC via score histograms (ties within a bin count half)
-    idx = (prob.clamp(0, 1) * (bins - 1)).round().long()
-    pos = torch.zeros(prob.shape[0], bins, device=prob.device).scatter_add_(1, idx, gt)
-    neg = torch.zeros(prob.shape[0], bins, device=prob.device).scatter_add_(1, idx, 1 - gt)
-    neg_below = torch.cumsum(neg, 1) - neg
-    npos, nneg = pos.sum(1), neg.sum(1)
-    auc = ((pos * (neg_below + 0.5 * neg)).sum(1)) / (npos * nneg).clamp_min(1)
-    auc = torch.where((npos > 0) & (nneg > 0), auc, torch.full_like(auc, float("nan")))
-    return {"f1": f1, "iou": iou, "auc": auc}
+@torch.no_grad()
+def batch_metrics(prob: torch.Tensor, gt: torch.Tensor) -> dict[str, torch.Tensor]:
+    """prob: sigmoid output (B, 1, H, W); gt: binary mask (B, 1, H, W). Returns per-image tensors (B,)."""
+    prob, gt = prob.float(), gt.float()
+    return {"f1": _F1.batch_update(prob, gt).float().cpu(),
+            "iou": _IOU.batch_update(prob, gt).float().cpu(),
+            "auc": _AUC.batch_update(prob, gt).float().cpu()}

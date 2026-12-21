@@ -117,7 +117,8 @@ def main():
         last = epoch + 1 == cfg["epochs"] or args.max_steps
         if (epoch + 1) % cfg["eval_every"] == 0 or last:
             for cond in cfg["eval_conditions"]:
-                r = evaluate(model, "casia1", cond, use_qt=use_qt, limit=40 if args.max_steps else None)
+                r = evaluate(model, "casia1", cond, use_qt=use_qt, limit=40 if args.max_steps else None,
+                             amp=True)  # bf16 monitoring only; final numbers come from evaluate.py (fp32)
                 crow = {"epoch": epoch, "condition": cond, "f1": float(np.mean([z["f1"] for z in r]))}
                 new = not curve_path.exists()
                 with curve_path.open("a", newline="") as f:

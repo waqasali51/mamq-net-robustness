@@ -4,6 +4,10 @@ Usage (from the repo root):
   python -m mamqx.evaluate --runs A_baseline B_strongaug C_consistency \
       --datasets casia1 columbia coverage --conditions all
 Writes results/per_image/<run>.csv (one row per image x condition) and results/summary.csv.
+
+Inference is fp32 (no autocast) like the authors' test.py; pass --amp for the bf16 monitoring mode
+that training uses for its intermediate curves. Conditions: degrade.PAPER_CONDITIONS (the paper's
+robustness protocol) + degrade.EXT_CONDITIONS (our social-media stress test); "all" = both.
 """
 from __future__ import annotations
 
@@ -27,7 +31,8 @@ DATA_ROOT = ROOT / "data" / "extract"
 
 
 @torch.no_grad()
-def evaluate(model, dataset_name, condition, device="cuda", batch_size=8, workers=4, use_qt=False, limit=None):
+def evaluate(model, dataset_name, condition, device="cuda", batch_size=8, workers=4, use_qt=False, limit=None,
+             amp=False):
     items = load_list(LISTS / f"{dataset_name}.json", DATA_ROOT)[:limit]
     ds = ForgeryDataset(items, train=False, condition=condition)
     dl = DataLoader(ds, batch_size=batch_size, num_workers=workers, persistent_workers=False)
@@ -36,7 +41,7 @@ def evaluate(model, dataset_name, condition, device="cuda", batch_size=8, worker
     rows = []
     for b in dl:
         x, m, e = b["image"].to(device), b["mask"].to(device), b["edge_mask"].to(device)
-        with torch.autocast("cuda", dtype=torch.bfloat16):
+        with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
             out = model(x, m, e, qt=b["qt"].to(device) if use_qt else None)
         met = batch_metrics(out["pred"], m)
         for i, n in enumerate(b["name"]):
