@@ -1,0 +1,5 @@
+# Shared settings. Each variant file lists every key explicitly (no inheritance) so a config
+# is readable on its own; this file documents the choices.
+#   train_list: CASIAv2 tampered images with corrected masks (5,123 images)
+#   batch: 4 images per micro-batch x accum 8 = 32 (the paper's batch size)
+#   epochs: 15 (the paper trains 150 epochs on 826k Protocol-CAT images; see README "Scope")

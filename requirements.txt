@@ -1,0 +1,11 @@
+# Install torch first from the CUDA 12.8 index (RTX 50-series needs cu128 builds):
+#   uv pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+# then:  uv pip install -r requirements.txt -c constraints.txt
+# Exact versions used for the reported runs: requirements-lock.txt
+imdlbenco==0.1.29
+einops
+pandas
+pyyaml
+matplotlib
+gdown
+pypdf

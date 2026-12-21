@@ -1,0 +1,18 @@
+name: B_strongaug         # A + degradation training matched to the robustness tests
+train_list: casia2_train.json
+aug: strong               # IMDLBenCo transforms without JPEG + rescale U(0.5,1) p=0.4, JPEG QF50-100 p=0.6
+paired: false
+cons_weight: 0.0
+dqt_film: false
+epochs: 15
+warmup_epochs: 1
+batch_size: 4
+accum: 8                  # 4 x 8 = 32 samples per optimiser step
+lr: 1.0e-4
+min_lr: 5.0e-7
+weight_decay: 0.05
+clip_grad: null
+seed: 42
+workers: 6
+eval_every: 3
+eval_conditions: [clean, jpeg50, social]

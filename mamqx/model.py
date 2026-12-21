@@ -1,0 +1,123 @@
+"""MAMQ-Net wrapper: the unmodified upstream model plus the hooks the variants need.
+
+- Loads the upstream `MAMQ` class from third_party/ unchanged and checks that both MiT-B3
+  encoders really received the ImageNet weights (upstream loads with strict=False).
+- Forward hooks capture the multi-level tamper-aware query embeddings Q1..Q4 (outputs of
+  MFAM1..4) for the consistency loss, and the edge logits (ESM output) so the loss can be
+  computed in fp32 outside autocast (upstream sums ~1M pixels inside autocast).
+- Variant D adds DQT-FiLM: an MLP maps the 129-d JPEG quantisation-table descriptor to
+  per-channel scale/shift for the fused noise view (MNFM output, 3 ch) and the noise-branch
+  features after each DFCM stage (64/128/320/512 ch). The last layer is zero-initialised,
+  so D starts exactly as the baseline model.
+"""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from . import REPO_ROOT  # noqa: E402
+
+UPSTREAM = REPO_ROOT / "third_party" / "MAMQ-Net" / "MAMQ-Net"
+if str(UPSTREAM) not in sys.path:
+    sys.path.insert(0, str(UPSTREAM))
+
+from mymodel import MAMQ  # noqa: E402  (upstream, unmodified)
+
+from .degrade import QT_DIM  # noqa: E402
+
+NOISE_CHANNELS = [3, 64, 128, 320, 512]  # MNFM output, then noise features of stages 1-4
+
+
+def dice_loss(pred, gt, smooth=1.0):
+    """Same formula as upstream MAMQ._dice_loss (batch-global soft dice), evaluated in fp32."""
+    pred, gt = pred.float().reshape(-1), gt.float().reshape(-1)
+    inter = (pred * gt).sum()
+    return 1.0 - (2.0 * inter + smooth) / (gt.square().sum() + pred.square().sum() + smooth)
+
+
+class DQTFiLM(nn.Module):
+    def __init__(self, hidden=128):
+        super().__init__()
+        self.body = nn.Sequential(nn.Linear(QT_DIM, hidden), nn.GELU(), nn.Linear(hidden, hidden), nn.GELU())
+        self.head = nn.Linear(hidden, 2 * sum(NOISE_CHANNELS))
+        nn.init.zeros_(self.head.weight)
+        nn.init.zeros_(self.head.bias)
+
+    def forward(self, qt):
+        gb = self.head(self.body(qt))
+        out, i = [], 0
+        for c in NOISE_CHANNELS:
+            g, b = gb[:, i:i + c], gb[:, i + c:i + 2 * c]
+            out.append((g[:, :, None, None], b[:, :, None, None]))
+            i += 2 * c
+        return out
+
+
+class MAMQX(nn.Module):
+    def __init__(self, mit_path="pretrained/mit_b3.pth", np_path="pretrained/np++.pth", dqt_film=False):
+        super().__init__()
+        # upstream hard-codes "./pretrained/np++.pth" relative to the working directory
+        assert Path(np_path).resolve() == (Path.cwd() / "pretrained" / "np++.pth").resolve(), \
+            "run from the repository root so upstream finds ./pretrained/np++.pth"
+        self.net = MAMQ(input_size=512, rbk_path=mit_path, nbk_path=mit_path)
+        self._check_backbones(mit_path)
+        self._cache = {}
+        for i in range(1, 5):
+            getattr(self.net, f"mfam{i}").register_forward_hook(self._save(f"q{i}"))
+        self.net.ESM.register_forward_hook(self._save("edge_logits"))
+        self.film = None
+        if dqt_film:
+            self.film = DQTFiLM()
+            self.net.mnfm.register_forward_hook(self._film_hook(0))
+            for i in range(1, 5):
+                getattr(self.net, f"fcfm{i}").register_forward_hook(self._film_hook(i))
+
+    # -- weight check ---------------------------------------------------------------------
+    def _check_backbones(self, mit_path):
+        ref = torch.load(mit_path, map_location="cpu", weights_only=True)
+        for enc in (self.net.gae, self.net.lae):
+            sd = enc.state_dict()
+            bad = [k for k, v in ref.items() if k not in sd or not torch.equal(sd[k].cpu(), v)]
+            assert not bad, f"backbone weights not loaded: {bad[:3]}"
+
+    # -- hooks ----------------------------------------------------------------------------
+    def _save(self, key):
+        def hook(_m, _inp, out):
+            self._cache[key] = out
+        return hook
+
+    def _film_hook(self, level):
+        def hook(_m, _inp, out):
+            gamma, beta = self._film[level]
+            if level == 0:  # MNFM returns the fused noise view
+                return out * (1 + gamma) + beta
+            f_rgb, f_noise = out  # DFCM returns (rgb, noise)
+            return f_rgb, f_noise * (1 + gamma) + beta
+        return hook
+
+    # -- forward --------------------------------------------------------------------------
+    def forward(self, image, mask, edge_mask, qt=None):
+        """Returns dict with probabilities, fp32 losses (seg/edge as upstream), and Q1..Q4."""
+        self._cache = {}
+        if self.film is not None:
+            self._film = self.film(qt.to(image.dtype) if qt is not None else
+                                   torch.zeros(image.shape[0], QT_DIM, device=image.device))
+        out = self.net(image, mask, edge_mask)
+        H, W = image.shape[-2:]
+        edge_prob = torch.sigmoid(F.interpolate(self._cache["edge_logits"].float(), size=(H, W),
+                                                mode="bilinear", align_corners=True))
+        pred = out["pred_mask"].float()
+        seg_l, edge_l = dice_loss(pred, mask), dice_loss(edge_prob, edge_mask)
+        return {"pred": pred, "loss": 0.2 * seg_l + 0.8 * edge_l, "seg_loss": seg_l, "edge_loss": edge_l,
+                "queries": [self._cache[f"q{i}"] for i in range(1, 5)]}
+
+
+def query_consistency(q_heavy, q_clean):
+    """Mean (1 - cosine) between heavy-view and stop-gradient clean-view query embeddings, over Q1..Q4."""
+    losses = [1 - F.cosine_similarity(h.float(), c.detach().float(), dim=-1).mean() for h, c in zip(q_heavy, q_clean)]
+    return torch.stack(losses).mean()

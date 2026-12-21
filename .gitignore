@@ -1,0 +1,10 @@
+.venv/
+data/
+pretrained/
+runs/
+logs/
+paper/
+__pycache__/
+*.pyc
+*.pth
+*.zip
