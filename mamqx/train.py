@@ -27,7 +27,7 @@ from torch.utils.data import DataLoader
 
 from .data import ForgeryDataset, load_list
 from .evaluate import DATA_ROOT, LISTS, evaluate
-from .model import MAMQX, query_consistency
+from .model import MAMQX, QueryCentering, query_consistency
 
 
 def lr_at(epoch_f, cfg):
@@ -62,12 +62,15 @@ def main():
                     num_workers=cfg["workers"], pin_memory=True, persistent_workers=True)
 
     model = MAMQX(dqt_film=cfg["dqt_film"]).to(dev).train()
+    centering = QueryCentering().to(dev) if cfg["paired"] and cfg["cons_weight"] > 0 and cfg.get("cons_center") else None
     opt = create_optimizer_v2(model, "adamw", lr=cfg["lr"], weight_decay=cfg["weight_decay"], betas=(0.9, 0.999))
     start = 0
     ck = run / "last.pt"
     if ck.exists():  # resume after an interruption
         s = torch.load(ck, map_location=dev, weights_only=False)
         model.load_state_dict(s["model"]); opt.load_state_dict(s["opt"]); start = s["epoch"] + 1
+        if centering is not None and "centering" in s:
+            centering.load_state_dict(s["centering"])
         print(f"resumed at epoch {start}", flush=True)
 
     log_path, curve_path = run / "train_log.csv", run / "eval_curve.csv"
@@ -90,8 +93,10 @@ def main():
             cons = torch.zeros((), device=dev)
             if cfg["paired"] and cfg["cons_weight"] > 0:
                 qs = out["queries"]
-                cons = query_consistency([t[B:] for t in qs], [t[:B] for t in qs])
+                cons = query_consistency([t[B:] for t in qs], [t[:B] for t in qs], centering)
                 loss = loss + cfg["cons_weight"] * cons
+                if centering is not None:
+                    centering.update([t[:B] for t in qs])
             (loss / accum).backward()
             if (it + 1) % accum == 0:
                 if cfg.get("clip_grad"):  # upstream trains without clipping (null in all configs)
@@ -112,7 +117,8 @@ def main():
         with log_path.open("a", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(row)); w.writeheader() if new else None; w.writerow(row)
         print(json.dumps(row), flush=True)
-        torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "epoch": epoch}, ck)
+        torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "epoch": epoch,
+                    **({"centering": centering.state_dict()} if centering is not None else {})}, ck)
         # monitoring curve on the test set (never used to pick a checkpoint)
         last = epoch + 1 == cfg["epochs"] or args.max_steps
         if (epoch + 1) % cfg["eval_every"] == 0 or last:

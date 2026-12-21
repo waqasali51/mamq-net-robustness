@@ -117,7 +117,43 @@ class MAMQX(nn.Module):
                 "queries": [self._cache[f"q{i}"] for i in range(1, 5)]}
 
 
-def query_consistency(q_heavy, q_clean):
-    """Mean (1 - cosine) between heavy-view and stop-gradient clean-view query embeddings, over Q1..Q4."""
+class QueryCentering(nn.Module):
+    """Running mean of the clean-view query embeddings per level (stop-gradient EMA, as in DINO's centering).
+
+    The MFAM query embeddings are dominated by a component shared by every image: on the trained baseline,
+    queries of two *different* images have cosine 0.96-0.9997, higher than a clean and a heavily degraded
+    view of the *same* image (0.95-0.9995; scripts/diagnose_queries.py). A raw cosine loss is therefore
+    near zero from the start and can be minimised by making the queries ignore the image. Subtracting this
+    shared component leaves the image-specific part, on which the two views agree only at cosine ~0.2.
+    """
+
+    def __init__(self, dims=(64, 128, 320, 512), n_queries=16, momentum=0.99):
+        super().__init__()
+        self.momentum = momentum
+        for i, c in enumerate(dims, 1):
+            self.register_buffer(f"mu{i}", torch.zeros(n_queries, c))
+        self.register_buffer("initialised", torch.zeros((), dtype=torch.bool))
+
+    @torch.no_grad()
+    def update(self, q_clean):
+        for i, q in enumerate(q_clean, 1):
+            mu, bm = getattr(self, f"mu{i}"), q.detach().float().mean(0)
+            mu.copy_(self.momentum * mu + (1 - self.momentum) * bm if self.initialised else bm)
+        self.initialised.fill_(True)
+
+    def center(self, qs):
+        return [q.float() - getattr(self, f"mu{i}") for i, q in enumerate(qs, 1)]
+
+
+def query_consistency(q_heavy, q_clean, centering: QueryCentering | None = None):
+    """Mean (1 - cosine) between heavy-view and stop-gradient clean-view query embeddings, over Q1..Q4.
+
+    With `centering`, both views are first centred by the running mean of clean-view queries (computed
+    before this batch updates it), so the loss acts on the image-specific part of the embeddings.
+    """
+    if centering is not None:
+        if not bool(centering.initialised):
+            centering.update(q_clean)
+        q_heavy, q_clean = centering.center(q_heavy), centering.center([c.detach() for c in q_clean])
     losses = [1 - F.cosine_similarity(h.float(), c.detach().float(), dim=-1).mean() for h, c in zip(q_heavy, q_clean)]
     return torch.stack(losses).mean()
