@@ -12,7 +12,7 @@ Comparison design (see README, "Comparing with the paper"):
     published CASIAv2-only models (IMDL-BenCo Protocol-MVSS) as a same-training-data reference, and
     report retention = attacked F1 / clean F1, a scale-free robustness measure comparable with the paper.
 
-Style: light surface; variants use the reference categorical order (blue, orange, aqua, yellow); the
+Style: light surface; variants take the validated reference slots in display order (blue, orange, aqua, yellow, magenta); the
 paper is a neutral grey reference mark; 2 px lines, legend plus direct labels, recessive grid.
 """
 from __future__ import annotations
@@ -39,9 +39,9 @@ FIG.mkdir(exist_ok=True); TAB.mkdir(parents=True, exist_ok=True)
 RUNS = {  # id -> (label, colour)
     "A_baseline": ("A  Baseline (faithful)", "#257de0"),
     "B_strongaug": ("B  + degradation training", "#f47230"),
-    "C0_pairedctrl": ("C0 + paired views, no consistency (control)", "#ee7fac"),
-    "C_consistency": ("C  + query consistency", "#00b894"),
-    "D_dqtfilm": ("D  + DQT-FiLM", "#f2a600"),
+    "C0_pairedctrl": ("C0 + paired views, no consistency (control)", "#00b894"),
+    "C_consistency": ("C  + query consistency", "#f2a600"),
+    "D_dqtfilm": ("D  + DQT-FiLM", "#ee7fac"),
 }
 SHORT = {k: k.split("_")[0] for k in RUNS}
 PAPER_C = "#7a7a7a"

@@ -12,7 +12,7 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
 
 FIG = Path.cwd() / "figures"
 INK, INK2, EDGE, FILL = "#191919", "#666666", "#9c9c9c", "#f4f4f4"
-C_B, C_C, C_D = "#f47230", "#00b894", "#f2a600"
+C_B, C_C, C_D = "#f47230", "#f2a600", "#ee7fac"  # same slots as the result figures
 
 fig, ax = plt.subplots(figsize=(12.5, 5.2))
 ax.set_xlim(0, 125); ax.set_ylim(0, 52); ax.axis("off")
@@ -47,11 +47,11 @@ box(1, 6, 22, 11, "B  degradation training\nrescale ×U(0.5,1) p=.4\nJPEG QF 50�
 arrow(12, 17, 7.5, 30, color=C_B, lw=1.6)
 # ---- D: DQT FiLM (placed under the noise branch it modulates)
 box(28, 3, 34, 14, "D  JPEG DQT tables (2×64 + flag)\n→ MLP → FiLM (γ, β) on the noise view\nand on the noise features after each DFCM",
-    fc="#fdefcc", ec=C_D, lw=1.4)
+    fc="#fce5ee", ec=C_D, lw=1.4)
 arrow(36, 17, 31, 22, color=C_D, lw=1.6, ls="--"); arrow(58, 17, 74, 30, color=C_D, lw=1.6, ls="--")
 # ---- C: second view + consistency (placed under the queries it regularises)
 box(68, 3, 34, 14, "C  heavy second view (×0.5–0.8 → JPEG QF 45–60)\nsame network, both views supervised\n"
-    "L_cons: 1 − cos(Q_i heavy, stop-grad Q_i clean),\nmean over Q1..Q4", fc="#d4f3ec", ec=C_C, lw=1.4)
+    "L_cons: 1 − cos(Q_i heavy, stop-grad Q_i clean),\nmean over Q1..Q4", fc="#fdefcc", ec=C_C, lw=1.4)
 arrow(96, 17, 98.5, 30, color=C_C, lw=1.6, ls="--")
 ax.text(105, 6, "B ⊂ C ⊂ D: each\nvariant adds to\nthe previous one", fontsize=8.4, color=INK2, va="bottom")
 fig.tight_layout()
