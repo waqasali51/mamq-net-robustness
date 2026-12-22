@@ -1,0 +1,44 @@
+<!-- Text blocks for report/template.html; scripts/build_report.py fills {{KEY}} with the block after "@KEY". -->
+<!-- @headline -->
+Heavier degradation training buys robustness, but neither new idea beats it
+<!-- @lede -->
+DRAFT
+<!-- @status -->
+<p class="note">DRAFT</p>
+<!-- @findings -->
+<div><b>DRAFT</b><span>DRAFT</span></div>
+<!-- @variants -->
+<figure class="tbl"><div class="scroll"><table>
+<thead><tr><th>Variant</th><th>What changes</th><th>Isolates</th></tr></thead>
+<tbody>
+<tr><td><b>A</b> Paper's model</td><td>Upstream code and IMDLBenCo augmentations unchanged, the authors' recipe (faithful reproduction)</td><td>Reference</td></tr>
+<tr><td><b>B</b> Degradation training</td><td>A, with training post-processing matched to the attacks: rescale ×0.5–1 (p 0.4), JPEG QF 50–100 (p 0.6)</td><td>B − A: augmentation</td></tr>
+<tr><td><b>C0</b> Paired views</td><td>B, plus a heavily degraded second view of every sample (×0.5–0.8, then QF 45–60), both supervised</td><td>C0 − B: extra view</td></tr>
+<tr><td><b>C</b> Query consistency</td><td>C0, plus a cosine loss (weight 0.5) tying the degraded view's tamper queries Q1–Q4 to the clean view's, on batch-centred queries</td><td>C − C0: the loss</td></tr>
+<tr><td><b>D</b> DQT-FiLM</td><td>B, with the JPEG quantisation tables fed through an MLP that modulates the noise branch (FiLM), zero-initialised</td><td>D − B: FiLM</td></tr>
+</tbody></table></div>
+<figcaption>Everything else (data, seed, schedule, batch of 32 samples, final-epoch checkpoint, evaluation) is identical. D was first planned on top of C; it was moved onto B when C trailed B in training, so that D − B measures FiLM on the strongest base.</figcaption></figure>
+<!-- @results_head -->
+DRAFT
+<!-- @loss_head -->
+The consistency loss needed two fixes before it carried any signal
+<!-- @loss_text -->
+<p>As first specified, a cosine loss between the clean and degraded views' queries is almost zero from the start. On the trained baseline, the queries of two <i>different</i> images are already more alike (cosine 0.96–0.9997) than a clean and a heavily degraded view of the <i>same</i> image (0.95–0.9995). A shared, image-independent component dominates them, so the raw loss gives no signal. Subtracting the mean query exposes the image-specific part, where the two views agree only at about 0.2.</p>
+<p>Our first fix subtracted a running mean, and the network gamed it. It let the query mean drift (MFAM biases grew about tenfold), the running mean lagged behind, and that lag was the same in both views. The loss fell to 0.014 without the queries learning anything about the image. Once the learning rate decayed the drift stopped: the loss climbed towards 1, its gradients swamped the segmentation loss, and clean F1 fell from 0.74 to 0.62 in the last two epochs. The image-specific part of the queries had shrunk about 60-fold (last column below).</p>
+<!-- @loss_final -->
+<p>The final version centres both views by the mean of the current mini-batch, which cannot lag. Training logs the spread of the centred queries as a collapse monitor; it stayed at the level of the healthy models throughout.</p>
+<!-- @demo -->
+<p>DRAFT</p>
+<!-- @limits -->
+<ul class="tight">
+<li><b>One seed.</b> The intervals cover the choice of test images, not run-to-run variation; differences of about 0.02 may not survive a second seed.</li>
+<li><b>Small scale.</b> 5k training images and 15 epochs against the paper's 826k and 150; conclusions are about relative effects at this scale.</li>
+<li><b>Untuned loss weight.</b> The consistency weight (0.5) was set once; a smaller weight or a warm-up might trade less clean accuracy.</li>
+<li><b>Centring is our addition.</b> The consistency loss as specified (raw cosine) is degenerate; C tests a centred version.</li>
+<li><b>Test sets.</b> NIST16 is omitted (licence); 9 COVERAGE masks with the wrong size were resized; Columbia comes from a public mirror.</li>
+<li><b>Rescaling</b> is not comparable with the paper (Table 3).</li>
+</ul>
+<!-- @repro -->
+DRAFT
+<!-- @footer -->
+DRAFT

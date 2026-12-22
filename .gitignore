@@ -10,3 +10,5 @@ __pycache__/
 *.zip
 demo/weights/
 build/
+report/site/
+report/gallery/
