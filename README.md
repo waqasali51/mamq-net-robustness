@@ -4,13 +4,7 @@
 
 **Reproducing MAMQ-Net (NeurIPS 2026) and testing two ways to make it robust to recompressed, resized photos**
 
-[![Paper](https://img.shields.io/badge/paper-NeurIPS%202026-7b2cbf)](https://neurips.cc/virtual/2026/loc/sydney/poster/152510)
-[![Interactive results](https://img.shields.io/badge/%F0%9F%A4%97%20interactive%20results-Space-ffcc4d)](https://huggingface.co/spaces/waqas51/mamq-net-robustness)
-[![Report](https://img.shields.io/badge/report-PDF-c0392b)](report/MAMQ-Net_project_report.pdf)
-[![Poster](https://img.shields.io/badge/poster-A0%20PDF-211e6d)](report/MAMQ-Net_poster.pdf)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
-[![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab)](requirements-lock.txt)
-[![PyTorch 2.11](https://img.shields.io/badge/pytorch-2.11-ee4c2c)](requirements-lock.txt)
+[![Paper](https://img.shields.io/badge/paper-NeurIPS%202026-7b2cbf)](https://neurips.cc/virtual/2026/loc/sydney/poster/152510) [![Interactive results](https://img.shields.io/badge/%F0%9F%A4%97%20interactive%20results-Space-ffcc4d)](https://huggingface.co/spaces/waqas51/mamq-net-robustness) [![Report](https://img.shields.io/badge/report-PDF-c0392b)](report/MAMQ-Net_project_report.pdf) [![Poster](https://img.shields.io/badge/poster-A0%20PDF-211e6d)](report/MAMQ-Net_poster.pdf) [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE) [![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab)](requirements-lock.txt) [![PyTorch 2.11](https://img.shields.io/badge/pytorch-2.11-ee4c2c)](requirements-lock.txt)
 
 <img src="figures/hero.png" alt="One test photo, clean and after downscaling and JPEG 50, with each model's predicted edit, next to F1 under that chain on the whole CASIAv1 test set" width="100%">
 
@@ -35,9 +29,7 @@ ideas aimed at that weakness, each against a control run that differs from it in
 The reproduction is competent at its scale: clean F1 of **0.729** on CASIAv1, level with published models trained on
 the same 5k images for ten times as many epochs.
 
-> **Read more:** the [project report (PDF)](report/MAMQ-Net_project_report.pdf) · the
-> [A0 poster](report/MAMQ-Net_poster.pdf) · the [interactive results page](https://huggingface.co/spaces/waqas51/mamq-net-robustness),
-> with random test images and every model's prediction side by side.
+> **Read more:** the [project report (PDF)](report/MAMQ-Net_project_report.pdf) · the [A0 poster](report/MAMQ-Net_poster.pdf) · the [interactive results page](https://huggingface.co/spaces/waqas51/mamq-net-robustness), with random test images and every model's prediction side by side.
 
 ## How the study works
 
