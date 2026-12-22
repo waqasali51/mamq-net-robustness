@@ -1,7 +1,10 @@
 """Precompute the side-by-side gallery for the report: predicted masks of every model on a seeded random
 sample of test images under a few attacks, with per-image F1.
 
-Usage (repo root): python scripts/make_gallery.py [--per-dataset 4] [--seed 7]
+Usage (repo root): python scripts/make_gallery.py [--per-dataset 4] [--seed 7] [--out report/gallery]
+                   [--side 320] [--conds clean jpeg50 blur11 social social_heavy]
+The demo Space uses: --per-dataset 10 --side 256 --out build/space_gallery
+                     --conds clean jpeg70 jpeg50 blur11 noise23 social social_heavy
 Writes report/gallery/<dataset>_<idx>_<condition>.jpg (one strip: input | ground truth | each model, in
 the order of gallery.json "runs") and report/gallery/gallery.json (per-image F1 of every model).
 Images are drawn at random (seed fixed) from each test set, not picked by result. Predictions use the
@@ -50,8 +53,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--per-dataset", type=int, default=4)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--out", default="report/gallery")
+    ap.add_argument("--side", type=int, default=SIDE)
+    ap.add_argument("--conds", nargs="+", default=CONDS)
     a = ap.parse_args()
-    out = Path("report/gallery")
+    SIDE, CONDS = a.side, a.conds
+    out = Path(a.out)
     if out.exists():
         for f in out.iterdir():
             f.unlink()
