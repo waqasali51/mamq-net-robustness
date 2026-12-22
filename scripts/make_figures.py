@@ -331,6 +331,45 @@ def fig_delta(df):
     return dd
 
 
+# ------------------------------------------------------------------ table 5: one change at a time
+STEPS = [("B_strongaug", "A_baseline", "B − A", "degradation training"),
+         ("C0_pairedctrl", "B_strongaug", "C0 − B", "paired heavy view"),
+         ("C_consistency", "C0_pairedctrl", "C − C0", "consistency loss"),
+         ("C_consistency", "B_strongaug", "C − B", "paired view + loss"),
+         ("D_dqtfilm", "B_strongaug", "D − B", "DQT-FiLM")]
+
+
+def ablation_table(df):
+    """Per-image paired differences between variants that differ by exactly one change."""
+    have = set(df.run)
+    steps = [st for st in STEPS if st[0] in have and st[1] in have]
+    if "C0_pairedctrl" in have:  # C − B is only shown while the C0 control is missing
+        steps = [st for st in steps if st[2] != "C − B"]
+    if not steps:
+        return
+    rows, L = [], ["Effect of each change on its own: per-image paired difference in pixel-F1 between two variants that "
+                   "differ only in that change (95% bootstrap CI). Bold: CI excludes 0. Single training seed; CIs cover "
+                   "test-set sampling only." + ("" if "C0_pairedctrl" in have else
+                   " C0 (the control that separates the paired view from the loss) is still running, so C is compared "
+                   "with B, and that difference combines both."), ""]
+    for d in dsets(df):
+        L += [f"**{DS_LABEL[d]}**", "",
+              "| Condition | " + " | ".join(f"{lab} ({what})" for _, _, lab, what in steps) + " |",
+              "|---|" + "---:|" * len(steps)]
+        per = {r: per_image_family(df, r, d) for r in {x for st in steps for x in st[:2]}}
+        for k, lab in ROW_LABEL.items():
+            cells = []
+            for new, old, name, what in steps:
+                diff = (per[new][k] - per[old][k]).dropna().values
+                lo, hi = boot_ci(diff)
+                txt = f"{diff.mean():+.3f} [{lo:+.3f}, {hi:+.3f}]"
+                cells.append(f"**{txt}**" if lo > 0 or hi < 0 else txt)
+                rows.append({"step": name, "dataset": d, "row": k, "delta": diff.mean(), "lo": lo, "hi": hi})
+            L.append(f"| {lab} | " + " | ".join(cells) + " |")
+        L.append("")
+    write_table("T5_one_change_at_a_time", "\n".join(L).replace("-0.", "−0.").replace("+0.", "+0."), pd.DataFrame(rows))
+
+
 # ------------------------------------------------------------------ figure 6: qualitative grid
 def fig_qualitative(conds=("clean", "social_heavy")):
     import torch
@@ -484,5 +523,6 @@ if __name__ == "__main__":
         dd = fig_delta(df) if (want("delta") or want("tables")) else None
         if want("tables"):
             tables(df, rt, dd)
+            ablation_table(df)
     if want("qualitative"):
         fig_qualitative()
