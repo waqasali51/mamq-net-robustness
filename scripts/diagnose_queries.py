@@ -1,7 +1,7 @@
 """Why the consistency loss is applied to centred queries: how much do MFAM queries depend on the image?
 
 Usage (repo root): python scripts/diagnose_queries.py [--run A_baseline] [--n 16]
-Writes results/tables/query_diagnosis.md (+ .csv).
+Writes results/tables/query_diagnosis.md (+ .csv); other runs get a _<run> suffix.
 
 For n CASIAv1 images it compares the Q1..Q4 embeddings (16 queries per level) of
   (a) a clean and a heavily degraded view (x0.5 rescale + JPEG QF50) of the same image, and
@@ -54,13 +54,15 @@ if __name__ == "__main__":
                      "raw: same image clean vs heavy": F.cosine_similarity(c, h, dim=-1).mean().item(),
                      "raw: different images": offdiag_cos(c),
                      "centred: same image clean vs heavy": F.cosine_similarity(c - mu, h - mu, dim=-1).mean().item(),
-                     "centred: different images": offdiag_cos(c - mu)})
+                     "centred: different images": offdiag_cos(c - mu),
+                     "centred/raw norm": ((c - mu).norm(dim=-1) / c.norm(dim=-1)).mean().item()})
     df = pd.DataFrame(rows)
     out = Path("results/tables"); out.mkdir(parents=True, exist_ok=True)
-    df.to_csv(out / "query_diagnosis.csv", index=False)
+    stem = "query_diagnosis" if a.run == "A_baseline" else f"query_diagnosis_{a.run}"
+    df.to_csv(out / f"{stem}.csv", index=False)
     md = (f"Cosine similarity of MFAM query embeddings ({a.run}, {len(items)} CASIAv1 images; heavy = ×0.5 + JPEG QF50). "
           "Raw queries of different images are more alike than two views of one image, so a raw cosine loss carries "
           "almost no signal; after centring, the image-specific parts of the two views agree only weakly.\n\n"
           + df.to_markdown(index=False, floatfmt=".4f"))
-    (out / "query_diagnosis.md").write_text(md + "\n", encoding="utf-8")
+    (out / f"{stem}.md").write_text(md + "\n", encoding="utf-8")
     print(md)

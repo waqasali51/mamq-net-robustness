@@ -3,7 +3,7 @@ train_list: casia2_train.json
 aug: strong               # IMDLBenCo transforms without JPEG + rescale U(0.5,1) p=0.4, JPEG QF50-100 p=0.6
 paired: true              # second view: rescale U(0.5,0.8) + JPEG QF45-60
 cons_weight: 0.5          # weight of mean (1 - cos) over Q1..Q4 on centred queries (untuned; keeps it below the task loss at start)
-cons_center: true         # subtract the running mean of clean-view queries first (see QueryCentering)
+cons_center: batch      # centre both views by the mean of the paired mini-batch (stop-grad); see query_consistency
 dqt_film: false
 epochs: 15
 warmup_epochs: 1

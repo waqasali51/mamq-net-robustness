@@ -27,7 +27,7 @@ from torch.utils.data import DataLoader
 
 from .data import ForgeryDataset, load_list
 from .evaluate import DATA_ROOT, LISTS, evaluate
-from .model import MAMQX, QueryCentering, query_consistency
+from .model import MAMQX, QueryCentering, query_consistency, query_spread
 
 
 def lr_at(epoch_f, cfg):
@@ -62,7 +62,9 @@ def main():
                     num_workers=cfg["workers"], pin_memory=True, persistent_workers=True)
 
     model = MAMQX(dqt_film=cfg["dqt_film"]).to(dev).train()
-    centering = QueryCentering().to(dev) if cfg["paired"] and cfg["cons_weight"] > 0 and cfg.get("cons_center") else None
+    # cons_center: "batch" (C, D), "ema" (the abandoned running-mean centring) or null (raw cosine)
+    mode = cfg.get("cons_center")
+    centering = QueryCentering().to(dev) if cfg["paired"] and cfg["cons_weight"] > 0 and mode in ("ema", True) else None
     opt = create_optimizer_v2(model, "adamw", lr=cfg["lr"], weight_decay=cfg["weight_decay"], betas=(0.9, 0.999))
     start = 0
     ck = run / "last.pt"
@@ -77,7 +79,7 @@ def main():
     accum, steps_per_epoch = cfg["accum"], len(dl)
     use_qt = cfg["dqt_film"]
     for epoch in range(start, cfg["epochs"]):
-        t0, n_img, sums = time.time(), 0, {"loss": 0.0, "seg": 0.0, "edge": 0.0, "cons": 0.0}
+        t0, n_img, sums = time.time(), 0, {"loss": 0.0, "seg": 0.0, "edge": 0.0, "cons": 0.0, "qspread": 0.0}
         opt.zero_grad(set_to_none=True)
         for it, b in enumerate(dl):
             for gp in opt.param_groups:
@@ -93,7 +95,8 @@ def main():
             cons = torch.zeros((), device=dev)
             if cfg["paired"] and cfg["cons_weight"] > 0:
                 qs = out["queries"]
-                cons = query_consistency([t[B:] for t in qs], [t[:B] for t in qs], centering)
+                cons = query_consistency([t[B:] for t in qs], [t[:B] for t in qs],
+                                         centering if centering is not None else mode if mode == "batch" else None)
                 loss = loss + cfg["cons_weight"] * cons
                 if centering is not None:
                     centering.update([t[:B] for t in qs])
@@ -105,8 +108,9 @@ def main():
             n_img += x.shape[0]
             sums["loss"] += out["loss"].item(); sums["seg"] += out["seg_loss"].item()
             sums["edge"] += out["edge_loss"].item(); sums["cons"] += cons.item()
+            sums["qspread"] += query_spread([t[:B] for t in out["queries"]]).item()
             if it % 50 == 0:
-                print(f"ep {epoch} it {it}/{steps_per_epoch} loss {out['loss'].item():.4f} cons {cons.item():.4f} "
+                print(f"ep {epoch} it {it}/{steps_per_epoch} loss {out['loss'].item():.4f} cons {cons.item():.4f} spread {sums['qspread'] / (it + 1):.4f} "
                       f"lr {opt.param_groups[0]['lr']:.2e} {n_img / (time.time() - t0):.1f} img/s", flush=True)
             if args.max_steps and it + 1 >= args.max_steps:
                 break

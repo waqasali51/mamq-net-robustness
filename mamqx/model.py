@@ -145,15 +145,41 @@ class QueryCentering(nn.Module):
         return [q.float() - getattr(self, f"mu{i}") for i, q in enumerate(qs, 1)]
 
 
-def query_consistency(q_heavy, q_clean, centering: QueryCentering | None = None):
+def query_consistency(q_heavy, q_clean, centering="batch"):
     """Mean (1 - cosine) between heavy-view and stop-gradient clean-view query embeddings, over Q1..Q4.
 
-    With `centering`, both views are first centred by the running mean of clean-view queries (computed
-    before this batch updates it), so the loss acts on the image-specific part of the embeddings.
+    The MFAM queries are dominated by a component shared by every image (scripts/diagnose_queries.py), so
+    the cosine is taken on centred embeddings:
+      "batch"  subtract the mean over the current paired mini-batch (both views of every image, stop-gradient).
+               The reference moves with the network, so the loss can only be lowered by making the
+               image-specific parts of the two views agree. Used by C and D.
+      QueryCentering  subtract a running (EMA) mean of clean-view queries. Abandoned: the network learns to
+               let the query mean drift, the EMA lags, and the lag is a direction shared by both views, so
+               the loss falls to ~0.01 while the image-specific part shrinks ~60x (run
+               _C_consistency_emacentre_collapsed).
+      None     raw cosine, as first specified (near zero from the start).
+    A floor of 1% of the raw query norm in the cosine denominator keeps the gradient bounded if the
+    centred vectors become very small.
     """
-    if centering is not None:
-        if not bool(centering.initialised):
-            centering.update(q_clean)
-        q_heavy, q_clean = centering.center(q_heavy), centering.center([c.detach() for c in q_clean])
-    losses = [1 - F.cosine_similarity(h.float(), c.detach().float(), dim=-1).mean() for h, c in zip(q_heavy, q_clean)]
+    losses = []
+    for i, (h, c) in enumerate(zip(q_heavy, q_clean), 1):
+        h, c = h.float(), c.detach().float()
+        floor = 1e-2 * c.norm(dim=-1).mean()
+        if centering == "batch":
+            mu = torch.cat([h.detach(), c]).mean(0, keepdim=True)
+            h, c = h - mu, c - mu
+        elif isinstance(centering, QueryCentering):
+            if not bool(centering.initialised):
+                centering.update(q_clean)
+            h, c = h - getattr(centering, f"mu{i}"), c - getattr(centering, f"mu{i}")
+        cos = (h * c).sum(-1) / (h.norm(dim=-1).clamp_min(floor) * c.norm(dim=-1).clamp_min(floor))
+        losses.append(1 - cos.mean())
     return torch.stack(losses).mean()
+
+
+@torch.no_grad()
+def query_spread(qs):
+    """Collapse monitor: mean norm of the batch-centred queries relative to their raw norm, over Q1..Q4.
+    ~0.16 (Q1) to ~0.02 (Q4) on the baseline; values falling towards 0 mean the queries ignore the image."""
+    return torch.stack([((q - q.mean(0, keepdim=True)).norm(dim=-1) / q.norm(dim=-1)).mean()
+                        for q in (t.float() for t in qs)]).mean()
