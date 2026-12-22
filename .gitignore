@@ -10,9 +10,12 @@ __pycache__/
 *.zip
 demo/weights/
 build/
-report/site/
-report/gallery/
-report/*.docx
-report/*.pdf
-!report/MAMQ-Net_project_report.pdf
-!report/MAMQ-Net_poster.pdf
+
+# course submission material (report, poster, their builders) is kept locally, not published
+/report/
+scripts/build_docx.py
+scripts/build_paper_report.py
+scripts/build_pdf.py
+scripts/build_poster.py
+scripts/build_report.py
+scripts/build_submission.py

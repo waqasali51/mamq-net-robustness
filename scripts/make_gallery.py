@@ -1,4 +1,4 @@
-"""Precompute the side-by-side gallery for the report: predicted masks of every model on a seeded random
+"""Precompute the side-by-side gallery of test images: predicted masks of every model on a seeded random
 sample of test images under a few attacks, with per-image F1.
 
 Usage (repo root): python scripts/make_gallery.py [--per-dataset 4] [--seed 7] [--out report/gallery]

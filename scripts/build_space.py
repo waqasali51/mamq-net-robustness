@@ -21,7 +21,7 @@ import pandas as pd
 ROOT = Path.cwd()
 OUT = ROOT / "build" / "space"
 GAL = ROOT / "build" / "space_gallery"
-REPORT_URL = "https://github.com/waqasali51/mamq-net-robustness/tree/main/report"
+RESULTS_URL = "https://github.com/waqasali51/mamq-net-robustness/tree/main/results"
 REPO_URL = "https://github.com/waqasali51/mamq-net-robustness"
 
 ORDER = ["A_baseline", "B_strongaug", "C0_pairedctrl", "C_consistency", "D_dqtfilm"]
@@ -116,7 +116,7 @@ def main():
     page = (ROOT / "space" / "template.html").read_text(encoding="utf-8")
     page = page.replace("{{data}}", json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
     page = page.replace("{{status}}", txt["status"]).replace("{{takeaways}}", txt["takeaways"])
-    page = page.replace("{{report_link}}", f'<a href="{REPORT_URL}">report (web, Word, PDF)</a>')
+    page = page.replace("{{results_link}}", f'<a href="{RESULTS_URL}">results/ in the repository</a>')
     page = page.replace("{{repo_link}}", f'<a href="{REPO_URL}">GitHub</a>')
     left = re.findall(r"\{\{\w+\}\}", page)
     assert not left, f"unfilled placeholders: {left}"
@@ -138,7 +138,7 @@ localisation model, under JPEG compression, blur, noise and social-media style r
 trained on CASIAv2 and evaluated with the authors' IMDLBenCo protocol; two new ideas (DQT-FiLM conditioning and
 a compression-invariant query consistency loss) are compared one change at a time.
 
-Code, full report and reproduction steps: {REPO_URL}
+Code, result tables and reproduction steps: {REPO_URL}
 
 Research use only. Example images are from public forensics test sets (CASIAv1, Columbia, COVERAGE); models
 were trained on CASIAv2. Upstream model code: jmhppj/MAMQ-Net (MIT).

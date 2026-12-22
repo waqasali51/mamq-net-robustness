@@ -4,7 +4,7 @@
 
 **Reproducing MAMQ-Net (NeurIPS 2026) and testing two ways to make it robust to recompressed, resized photos**
 
-[![Paper](https://img.shields.io/badge/paper-NeurIPS%202026-7b2cbf)](https://neurips.cc/virtual/2026/loc/sydney/poster/152510) [![Interactive results](https://img.shields.io/badge/%F0%9F%A4%97%20interactive%20results-Space-ffcc4d)](https://huggingface.co/spaces/waqas51/mamq-net-robustness) [![Report](https://img.shields.io/badge/report-PDF-c0392b)](report/MAMQ-Net_project_report.pdf) [![Poster](https://img.shields.io/badge/poster-A0%20PDF-211e6d)](report/MAMQ-Net_poster.pdf) [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE) [![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab)](requirements-lock.txt) [![PyTorch 2.11](https://img.shields.io/badge/pytorch-2.11-ee4c2c)](requirements-lock.txt)
+[![Paper](https://img.shields.io/badge/paper-NeurIPS%202026-7b2cbf)](https://neurips.cc/virtual/2026/loc/sydney/poster/152510) [![Live demo](https://img.shields.io/badge/%F0%9F%A4%97%20live%20demo-interactive%20results-ffcc4d)](https://huggingface.co/spaces/waqas51/mamq-net-robustness) [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE) [![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab)](requirements-lock.txt) [![PyTorch 2.11](https://img.shields.io/badge/pytorch-2.11-ee4c2c)](requirements-lock.txt)
 
 <img src="figures/hero.png" alt="One test photo, clean and after downscaling and JPEG 50, with each model's predicted edit, next to F1 under that chain on the whole CASIAv1 test set" width="100%">
 
@@ -29,7 +29,7 @@ ideas aimed at that weakness, each against a control run that differs from it in
 The reproduction is competent at its scale: clean F1 of **0.729** on CASIAv1, level with published models trained on
 the same 5k images for ten times as many epochs.
 
-> **Read more:** the [project report (PDF)](report/MAMQ-Net_project_report.pdf) · the [A0 poster](report/MAMQ-Net_poster.pdf) · the [interactive results page](https://huggingface.co/spaces/waqas51/mamq-net-robustness), with random test images and every model's prediction side by side.
+> **Live demo:** [huggingface.co/spaces/waqas51/mamq-net-robustness](https://huggingface.co/spaces/waqas51/mamq-net-robustness) shows random test images with every model's prediction side by side, the effect of each change and F1 against attack strength.
 
 ## How the study works
 
@@ -159,14 +159,6 @@ bash scripts/download.sh
 .venv/Scripts/python.exe scripts/build_space.py            # then: hf upload <user>/<space> build/space . --repo-type space
 .venv/Scripts/python.exe scripts/export_demo_weights.py A_baseline B_strongaug C0_pairedctrl C_consistency D_dqtfilm
 .venv/Scripts/python.exe demo/app.py                       # Gradio, http://127.0.0.1:7860
-
-# 6. report and poster (PDF printing uses headless Edge or Chrome; run from PowerShell/cmd)
-.venv/Scripts/python.exe scripts/build_paper_report.py
-.venv/Scripts/python.exe scripts/build_pdf.py --site build/paper_report --out report/MAMQ-Net_project_report.pdf
-.venv/Scripts/python.exe scripts/build_poster.py
-.venv/Scripts/python.exe scripts/build_pdf.py --site build/poster --out report/MAMQ-Net_poster.pdf
-#    web report and Word export: scripts/build_report.py, scripts/build_docx.py, scripts/build_pdf.py
-#    evidence package: scripts/build_submission.py --paper <paper.pdf>   (-> build/submission/)
 ```
 
 **COVERAGE** is only on the authors' OneDrive ([folder](https://1drv.ms/f/s!AggVhXcCj1FLhUUyUrqSpV_yI_GH)).
@@ -183,12 +175,11 @@ mamqx/                 study code (imports the upstream model; never edits it)
   train.py, evaluate.py, infer.py
 configs/               one YAML per variant (all keys explicit)
 tests/                 parity checks against the authors' IMDL-BenCo evaluation
-scripts/               downloads, weight conversion, data prep, training queue, figures, report/poster/Space builders
+scripts/               downloads, weight conversion, data prep, training queue, figures, interactive-results (Space) builder
 third_party/MAMQ-Net/  official code, vendored unmodified at commit 4915518 (MIT)
 data_lists/            the exact image/mask pairs used (relative paths)
 results/               per-image metrics (CSV), tables, paper and Protocol-MVSS reference numbers
 figures/               every figure (PNG + SVG)
-report/                project report (paper/) and poster (poster/) sources and PDFs; web report; fonts (OFL)
 space/                 the interactive results page (static Hugging Face Space)
 demo/                  local Gradio demo; weights are exported to demo/weights (git-ignored)
 ```
@@ -232,8 +223,6 @@ The method is the authors'; please cite their paper. If this reproduction or its
 The study code is MIT-licensed ([`LICENSE`](LICENSE)), and so is the upstream MAMQ-Net code. The NoisePrint++ weights
 come from TruFor (non-commercial research use) and are **not redistributed**; nor are trained checkpoints or the
 datasets (CASIA, Columbia, COVERAGE), which keep their own terms. The figures show a few test images for illustration
-only. The evaluation builds on [IMDL-BenCo](https://github.com/scu-zjz/IMDLBenCo). Fonts: Libre Franklin and
-Source Serif 4 (SIL OFL).
+only. The evaluation builds on [IMDL-BenCo](https://github.com/scu-zjz/IMDLBenCo).
 
-This work was carried out as a semester project for *Special Topics in Computer Vision (AI802)*, Department of
-Creative Technologies, Air University.
+This work was carried out as a course project in computer vision at Air University.
