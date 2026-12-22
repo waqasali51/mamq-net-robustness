@@ -99,7 +99,7 @@ footer{font-size:14px;color:var(--mute)}
 </div>
 <div>{{bars}}<p class="meta">Pixel F1, mean over test images, authors' attack and scoring code. Higher is better.</p></div>
 </div></header>
-<nav class="scroll" aria-label="Sections"><a href="#findings">Findings</a><a href="#setup">Setup</a><a href="#fair">Fairness</a><a href="#results">Results</a><a href="#loss">Consistency loss</a><a href="#gallery">Gallery</a><a href="#demo">Demo</a><a href="#limits">Limits</a><a href="#repro">Reproduce</a></nav>
+<nav class="scroll" aria-label="Sections"><a href="#findings">Findings</a><a href="#setup">Setup</a><a href="#fair">Fairness</a><a href="#results">Results</a><a href="#loss">Consistency loss</a><a href="#film">DQT-FiLM</a><a href="#gallery">Gallery</a><a href="#demo">Demo</a><a href="#limits">Limits</a><a href="#repro">Reproduce</a></nav>
 
 <section class="band" id="findings"><div class="wrap">
 <h2>What we found</h2>
@@ -150,6 +150,12 @@ footer{font-size:14px;color:var(--mute)}
 {{loss_final}}
 </div></section>
 
+<section class="band" id="film"><div class="wrap">
+<h2>{{film_head}}</h2>
+{{film_text}}
+{{table:film_diagnosis}}
+</div></section>
+
 <section class="band" id="gallery"><div class="wrap">
 <h2>Side by side on test images drawn at random</h2>
 <p>Images were sampled with a fixed seed, not chosen by result. Magenta marks the predicted tampered region (probability above 0.5); the number is that image's F1.</p>
@@ -161,7 +167,7 @@ footer{font-size:14px;color:var(--mute)}
 </div></section>
 
 <section class="band" id="demo"><div class="wrap">
-<h2>Try it on your own images</h2>
+<h2>Explore the results interactively</h2>
 {{demo}}
 </div></section>
 

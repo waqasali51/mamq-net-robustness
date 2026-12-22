@@ -10,6 +10,7 @@ Pixel-level F1 on clean test images (threshold 0.5, mean over tampered images), 
 | **A  Baseline (faithful)** (ours) | CASIAv2, 5k images | 15 | 0.729 | **0.909** | **0.254** | 0.630 |
 | **B  + degradation training** (ours) | CASIAv2, 5k images | 15 | **0.748** | 0.790 | 0.169 | 0.569 |
 | **C  + query consistency** (ours) | CASIAv2, 5k images | 15 | 0.672 | 0.678 | 0.159 | 0.503 |
+| **D  + DQT-FiLM** (ours) | CASIAv2, 5k images | 15 | 0.742 | 0.816 | 0.163 | 0.574 |
 
 AUC and IoU on clean images (paper: Table 1 AUC, Table 8 IoU).
 
@@ -19,3 +20,4 @@ AUC and IoU on clean images (paper: Table 1 AUC, Table 8 IoU).
 | A | 0.939 | 0.970 | 0.827 | 0.668 | 0.884 | 0.214 |
 | B | 0.956 | 0.936 | 0.787 | 0.682 | 0.754 | 0.146 |
 | C | 0.951 | 0.930 | 0.801 | 0.580 | 0.608 | 0.125 |
+| D | 0.953 | 0.938 | 0.818 | 0.675 | 0.778 | 0.137 |

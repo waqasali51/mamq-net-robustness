@@ -93,6 +93,7 @@ bash scripts/download.sh
 .venv/Scripts/python.exe -m mamqx.evaluate --runs A_baseline B_strongaug C_consistency D_dqtfilm C0_pairedctrl
 .venv/Scripts/python.exe scripts/make_figures.py
 .venv/Scripts/python.exe scripts/diagnose_queries.py --run C_consistency
+.venv/Scripts/python.exe scripts/diagnose_film.py
 
 # 5. report (web, Word, PDF), interactive results page and local demo
 .venv/Scripts/python.exe scripts/make_gallery.py

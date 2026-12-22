@@ -130,7 +130,7 @@ colorTo: indigo
 sdk: static
 pinned: false
 license: mit
-short_description: Image-forgery localisation under JPEG, blur and recompression
+short_description: Forgery localisation under JPEG, blur and recompression
 ---
 
 Interactive results of a small-scale reproduction and ablation of MAMQ-Net (NeurIPS 2026), an image-forgery

@@ -291,13 +291,17 @@ def main():
     Html2Docx(doc).feed(query_table())
     Html2Docx(doc).feed(b["loss_final"])
 
+    heading(doc, re.sub("<[^>]+>", "", b["film_head"]), 1)
+    Html2Docx(doc).feed(b["film_text"])
+    md_table(doc, "film_diagnosis")
+
     heading(doc, "Side by side on test images drawn at random", 1)
     doc.add_paragraph("Images were sampled with a fixed seed, not chosen by result. Magenta marks the predicted "
                       "tampered region (probability above 0.5); the numbers are each model's F1 on that image. "
-                      "The web version shows all 12 images under five attacks.")
+                      "The web report shows 12 images under five attacks; the interactive page shows 30 under seven.")
     gallery(doc)
 
-    heading(doc, "Try it on your own images", 1)
+    heading(doc, "Explore the results interactively", 1)
     Html2Docx(doc).feed(b["demo"])
     heading(doc, "What these results do not show", 1)
     Html2Docx(doc).feed(b["limits"])

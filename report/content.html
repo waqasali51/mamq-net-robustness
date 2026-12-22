@@ -1,12 +1,15 @@
 <!-- Text blocks for report/template.html; scripts/build_report.py fills {{KEY}} with the block after "@KEY". -->
 <!-- @headline -->
-Heavier degradation training buys robustness, but neither new idea beats it
+Training on degraded images is what made MAMQ-Net robust; our two additions did not improve on it
 <!-- @lede -->
-DRAFT
+MAMQ-Net localises tampered regions well on clean images, but its own robustness tables show steep drops once a photo is recompressed or blurred, which is what happens to most images shared online. We reproduced it at small scale and tested two ideas aimed at that weakness: telling the noise branch how the image was JPEG-compressed (DQT-FiLM), and training the tamper queries to look the same on a clean and a heavily degraded copy (a consistency loss). Each was compared, one change at a time, with a model simply trained on degraded images. That plain augmentation gave the largest and most consistent gains; DQT-FiLM changed nothing measurable, and the consistency loss helped only under the heaviest degradation, at a cost in clean accuracy.
 <!-- @status -->
-<p class="note">DRAFT</p>
+<p class="note">C0, the control that separates the consistency loss from the extra degraded view it is trained on, is still running; until it finishes, C is compared with B, and that difference mixes the two.</p>
 <!-- @findings -->
-<div><b>DRAFT</b><span>DRAFT</span></div>
+<div><b>Degradation training is the change that pays.</b><span>Training on rescaled and recompressed images (B) raised CASIAv1 F1 under every attack, by 0.06 under JPEG and 0.21 under the heavy social-media chain, and slightly raised clean F1 (+0.02). It is not free: clean F1 fell by 0.12 on Columbia and 0.09 on COVERAGE.</span></div>
+<div><b>DQT-FiLM learned to stay out of the way.</b><span>D stays within about 0.02 F1 of B in most conditions. After training, the quantisation tables scale the noise features by under 1% and barely differ between JPEG qualities, so the model found no use for them at this scale.</span></div>
+<div><b>The consistency loss works as designed but trades clean accuracy for heavy-degradation gains.</b><span>Once fixed, it made two views of an image agree (centred cosine 0.76–0.93, from about 0.2). Against B, C gained 0.06 F1 under the heaviest chain on CASIAv1 but lost 0.08 on clean images and more on Columbia.</span></div>
+<div><b>Against the paper, the gap is scale, not method.</b><span>Our faithful reproduction (A) reaches clean F1 0.73 on CASIAv1 after 5k images and 15 epochs, level with published models trained on the same data for ten times longer; the paper's 0.87 comes from 826k images.</span></div>
 <!-- @variants -->
 <figure class="tbl"><div class="scroll"><table>
 <thead><tr><th>Variant</th><th>What changes</th><th>Isolates</th></tr></thead>
@@ -19,7 +22,7 @@ DRAFT
 </tbody></table></div>
 <figcaption>Everything else (data, seed, schedule, batch of 32 samples, final-epoch checkpoint, evaluation) is identical. D was first planned on top of C; it was moved onto B when C trailed B in training, so that D − B measures FiLM on the strongest base.</figcaption></figure>
 <!-- @results_head -->
-DRAFT
+Results: the paper's tables at our scale, then one change at a time
 <!-- @loss_head -->
 The consistency loss needed two fixes before it carried any signal
 <!-- @loss_text -->
@@ -27,6 +30,11 @@ The consistency loss needed two fixes before it carried any signal
 <p>Our first fix subtracted a running mean, and the network gamed it. It let the query mean drift (MFAM biases grew about tenfold), the running mean lagged behind, and that lag was the same in both views. The loss fell to 0.014 without the queries learning anything about the image. Once the learning rate decayed the drift stopped: the loss climbed towards 1, its gradients swamped the segmentation loss, and clean F1 fell from 0.74 to 0.62 in the last two epochs. The image-specific part of the queries had shrunk about 60-fold (last column below).</p>
 <!-- @loss_final -->
 <p>The final version centres both views by the mean of the current mini-batch, which cannot lag. Training logs the spread of the centred queries as a collapse monitor; it stayed at the level of the healthy models throughout. The loss did what it was designed to do: in the final C, two views of the same image agree at a centred cosine of 0.76–0.93 (about 0.2 in A), while different images stay apart (about −0.05), and the image part of the queries is intact. Whether that invariance improves the masks is the question the results answer.</p>
+<!-- @film_head -->
+DQT-FiLM learned to stay out of the way
+<!-- @film_text -->
+<p>D starts as an exact copy of B: the layer that turns the quantisation tables into a scale and shift for the noise features is initialised at zero. If the tables carried information the noise branch could use, training would move it away from zero and the scale would differ between strong and weak compression. It barely moved. Feeding the tables of real JPEG encodes from quality 100 to 50 through the trained layer gives the table below: the features are rescaled by under 1% on average and 3% at most, and the change between qualities is about 0.2%.</p>
+<p>That matches the results: D and B differ by less than 0.02 F1 in nearly every condition, and the two significant differences (noise on CASIAv1, −0.015; noise on Columbia, +0.046) point in opposite directions. This is one negative result at small scale and one untuned setting; it does not rule out that the tables would help with more data, a larger learning rate for the new layer, or conditioning elsewhere in the network. What it does show is that the noise features already adapt to compression on their own once the model is trained on compressed images (B).</p>
 <!-- @demo -->
 <p>The results can be browsed interactively at <a href="https://huggingface.co/spaces/waqas51/mamq-net-robustness">huggingface.co/spaces/waqas51/mamq-net-robustness</a>. The page shows 30 random test images under seven attacks with every model's predicted mask and F1 side by side, the effect of each change with its interval, and F1 against attack strength for any test set and model. Every number is the same one reported here.</p>
 <p>A live version that runs the models on an uploaded image is in the repository (<code>demo/app.py</code>, after <code>python scripts/export_demo_weights.py</code>). It runs on a CPU in a few seconds per image, and on the bundled examples its scores match <code>results/per_image</code>. Hugging Face now hosts such live apps only on paid accounts, so the public demo is the static page. Models and examples are for research use (CASIA licence; the weights include MiT-B3 and NoisePrint++ components).</p>
@@ -57,6 +65,7 @@ python tests/test_protocol.py
 python -m mamqx.evaluate --runs A_baseline B_strongaug C0_pairedctrl C_consistency D_dqtfilm
 python scripts/make_figures.py
 python scripts/diagnose_queries.py --run C_consistency
+python scripts/diagnose_film.py
 
 # this report (web, Word, PDF) and the demo
 python scripts/make_gallery.py
