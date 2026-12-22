@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: "If you use this reproduction or its controls, please cite it, and cite the original MAMQ-Net paper (see preferred-citation)."
+title: "MAMQ-Net under real-world image degradations: reproduction and two robustness modifications"
+type: software
+authors:
+  - family-names: Khan
+    given-names: Waqas Ali
+repository-code: "https://github.com/waqasali51/mamq-net-robustness"
+url: "https://huggingface.co/spaces/waqas51/mamq-net-robustness"
+license: MIT
+date-released: "2026-12-22"
+keywords:
+  - image forgery localization
+  - image forensics
+  - robustness
+  - JPEG compression
+  - reproducibility
+  - NeurIPS 2026
+preferred-citation:
+  type: conference-paper
+  title: "MAMQ-Net: Robust Image Forgery Localization via Complementary Tampering Features and Multi-level Tamper-aware Queries Aggregation"
+  authors:
+    - family-names: Jia
+      given-names: M.
+    - family-names: Zhang
+      given-names: Z.
+    - family-names: Zhang
+      given-names: J.
+    - family-names: Wang
+      given-names: S.
+    - family-names: Kou
+      given-names: F.
+    - family-names: Shi
+      given-names: L.
+    - family-names: Niu
+      given-names: S.
+    - family-names: Pei
+      given-names: J.
+  collection-title: "Advances in Neural Information Processing Systems (NeurIPS)"
+  year: 2026
