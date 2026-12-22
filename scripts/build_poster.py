@@ -132,6 +132,7 @@ def main():
         shutil.rmtree(child) if child.is_dir() else child.unlink()
     (OUT / "figures").mkdir()
     copy_fonts(OUT)
+    shutil.copytree(ROOT / "report" / "assets", OUT / "assets")
     (OUT / "gallery").mkdir()
     meta = json.loads((ROOT / "report" / "paper" / "meta.json").read_text(encoding="utf-8"))
     page = (ROOT / "report" / "poster" / "template.html").read_text(encoding="utf-8")

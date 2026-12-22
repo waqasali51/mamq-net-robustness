@@ -8,6 +8,7 @@ This is the A4 submission report (paper, method, modifications, recomputed resul
 Placeholders in the template:
   {{fig:N|NAME|caption|width%}}  figures/NAME.svg (vector) with "Figure N." caption
   {{tab:N|NAME}}                 results/tables/NAME.md with "Table N." caption
+  {{tab:N|NAME|K}}               only the K-th table of that file (1-based), with the caption written above it
   {{main_table:N}}               F1 of every variant on clean, the paper's 18 attacks and the heaviest chain
   {{query_table:N}}              query diagnoses of A, B, the collapsed C and the final C
   {{meta:KEY}}                   report/paper/meta.json (author line, date, links)
@@ -44,9 +45,18 @@ def fig(arg):
 
 
 def tab(arg):
-    num, name = arg.split("|")
-    out = web.table(name)
-    return out.replace("<figcaption>", f"<figcaption><b>Table {num}.</b> ", 1)
+    num, name, *part = arg.split("|")
+    if not part:
+        return web.table(name).replace("<figcaption>", f"<figcaption><b>Table {num}.</b> ", 1)
+    # files with several tables: each is "caption paragraph, blank line, table"
+    md = (ROOT / "results" / "tables" / f"{name}.md").read_text(encoding="utf-8").replace("\r\n", "\n").strip()
+    paras = md.split("\n\n")
+    pairs = [(paras[i], paras[i + 1]) for i in range(len(paras) - 1)
+             if not paras[i].startswith("|") and paras[i + 1].startswith("|")]
+    cap, body = pairs[int(part[0]) - 1]
+    body_html = markdown.markdown(body, extensions=["tables"])
+    return (f'<figure class="tbl"><div class="scroll">{body_html}</div><figcaption><b>Table {num}.</b> '
+            f"{markdown.markdown(cap)[3:-4]}</figcaption></figure>")
 
 
 def main_table(num):
@@ -108,6 +118,7 @@ def main():
         shutil.rmtree(child) if child.is_dir() else child.unlink()
     (OUT / "figures").mkdir()
     copy_fonts(OUT)
+    shutil.copytree(ROOT / "report" / "assets", OUT / "assets")
     web.SITE = OUT  # web.table/query_table write nothing, but keep paths consistent
     meta = json.loads((ROOT / "report" / "paper" / "meta.json").read_text(encoding="utf-8"))
     page = (ROOT / "report" / "paper" / "template.html").read_text(encoding="utf-8")

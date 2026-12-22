@@ -254,9 +254,10 @@ def main():
     setup = sec("setup")
     heading(doc, re.search(r"<h2>(.*?)</h2>", setup).group(1), 1)
     Html2Docx(doc).feed(re.search(r"</h2>\s*(<p>.*?</p>)", setup, re.S).group(1))
-    figure(doc, "fig0_method", "Figure 1. Variants on the MAMQ-Net architecture. D feeds the JPEG quantisation tables "
-                               "(DQT) to the noise branch through FiLM; C ties the tamper queries of a clean and a heavily "
-                               "degraded view together.")
+    figure(doc, "fig0_pipeline", "Figure 1. The study end to end. (a) Five variants trained on the same data, one "
+                                 "change at a time. (b) The authors' MAMQ-Net with DQT-FiLM (D, pink) on the noise branch "
+                                 "and the query consistency loss (C, yellow) on the queries of a clean and a heavily "
+                                 "degraded view. (c) The evaluation and the comparisons fixed in advance.")
     Html2Docx(doc).feed(b["variants"])
     figure(doc, "fig1_degradations", "Figure 2. The test attacks (authors' code) and the two social-media chains we "
                                      "added, on one CASIAv1 image; insets enlarge the tampered region.")

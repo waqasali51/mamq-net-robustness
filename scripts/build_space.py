@@ -110,7 +110,7 @@ def main():
     (OUT / "figures").mkdir()
     for f in GAL.glob("*.jpg"):
         shutil.copy(f, OUT / "gallery" / f.name)
-    shutil.copy(ROOT / "figures" / "fig0_method.png", OUT / "figures" / "fig0_method.png")
+    shutil.copy(ROOT / "figures" / "fig0_pipeline.png", OUT / "figures" / "fig0_pipeline.png")
 
     txt = blocks()
     page = (ROOT / "space" / "template.html").read_text(encoding="utf-8")

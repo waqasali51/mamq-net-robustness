@@ -6,24 +6,26 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 @page{size:1189mm 841mm;margin:0}
-:root{--ink:#181818;--mute:#5b5b5b;--rule:#d8d3ca;--bg:#f7f4ee;--card:#fff;--accent:#8a1538;
+:root{--ink:#181818;--mute:#5b5b5b;--rule:#d8d3ca;--bg:#f7f4ee;--card:#fff;--accent:#211e6d;--navy:#211e6d;--gold:#c9a640;
   --A:#257de0;--B:#f47230;--C0:#00b894;--C:#f2a600;--D:#ee7fac}
 *{box-sizing:border-box}
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;width:1189mm;height:841mm;overflow:hidden;background:var(--bg);color:var(--ink);
   font:23pt/1.36 "Libre Franklin",system-ui,sans-serif}
-header{height:150mm;background:var(--ink);color:#fff;padding:16mm 24mm 0;display:grid;
-  grid-template-columns:1fr 228mm;gap:20mm;position:relative}
-header:after{content:"";position:absolute;left:0;right:0;bottom:0;height:5mm;
-  background:linear-gradient(90deg,var(--A) 0 20%,var(--B) 20% 40%,var(--C0) 40% 60%,var(--C) 60% 80%,var(--D) 80%)}
-.kicker{font-size:17pt;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:#f3b6c7;margin:0 0 5mm}
-h1{font-size:70pt;line-height:1.02;font-weight:900;margin:0 0 6mm;letter-spacing:-.015em}
-.sub{font:italic 26pt/1.3 "Source Serif 4",serif;color:#d9d9d9;margin:0 0 6mm;max-width:600mm}
-.by{font-size:17pt;color:#bdbdbd}
-.by b{color:#fff}
+header{height:150mm;background:var(--navy);color:#fff;padding:13mm 24mm 0;display:grid;
+  grid-template-columns:112mm 1fr 196mm;gap:16mm;position:relative}
+header:after{content:"";position:absolute;left:0;right:0;bottom:0;height:4mm;background:var(--gold)}
+header .logo{width:112mm;height:112mm;border-radius:4mm;align-self:start}
+.kicker{font-size:17pt;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--gold);margin:0 0 4mm}
+.kicker b{color:#fff;font-weight:800}
+h1{font-size:60pt;line-height:1.05;font-weight:900;margin:0 0 5mm;letter-spacing:-.01em}
+.sub{font:italic 23pt/1.3 "Source Serif 4",serif;color:#d6d5e8;margin:0 0 6mm;max-width:640mm}
+.by{display:flex;gap:16mm;font-size:17pt;color:#d6d5e8;line-height:1.35}
+.by span{display:block;font-size:12.5pt;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.by b{color:#fff;font-size:20pt}
 .qrs{display:grid;grid-template-columns:1fr 1fr;gap:8mm;align-self:start;margin-top:0}
 .qr{background:#fff;color:var(--ink);border-radius:4mm;padding:4mm 4mm 3mm;text-align:center}
-.qr svg{width:76mm;height:76mm;display:block;margin:0 auto}
+.qr svg{width:70mm;height:70mm;display:block;margin:0 auto}
 .qr b{display:block;font-size:15pt;margin-top:3mm}
 .qr span{display:block;font-size:11pt;color:var(--mute);word-break:break-all;line-height:1.25;margin-top:1mm}
 main{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:auto 1fr;column-gap:13mm;row-gap:9mm;
@@ -50,6 +52,7 @@ img{display:block;width:100%}
 .mod{border:1mm solid;border-radius:4mm;padding:5mm 6mm;font-size:20pt;line-height:1.33}
 .mod h3{margin:0 0 2mm;font-size:20pt}
 .mod.d{border-color:var(--D)}.mod.c{border-color:var(--C)}
+.mods.tight .mod{font-size:18.5pt}
 .ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:3mm;margin:2mm 0 0}
 .ladder div{border-radius:3mm;padding:3mm 3mm;color:#fff;font-size:16.5pt;line-height:1.25;min-height:30mm}
 .ladder b{display:block;font-size:24pt;font-weight:900}
@@ -100,11 +103,16 @@ table.main{font-size:15.5pt}table.main th,table.main td{padding:1.2mm 1.3mm}tabl
 </head>
 <body>
 <header>
+<img class="logo" src="assets/air_university_logo.png" alt="Air University logo">
 <div>
-<p class="kicker">NeurIPS 2026 paper · implementation, modification, re-evaluation</p>
-<h1>Training made MAMQ-Net robust to recompressed images; our two proposed modifications did not</h1>
-<p class="sub">A reproduction of a forgery-localisation network that pairs transformer encoders with classical forensic filters, two modifications aimed at its weakness, and controls that test each one</p>
-<p class="by">{{meta:author}}<b>{{meta:date}}</b> · one NVIDIA RTX 5080 · paper: Jia et al., <i>MAMQ-Net</i>, NeurIPS 2026</p>
+<p class="kicker"><b>Air University</b> · {{meta:department}} · {{meta:kind}}, {{meta:course}}</p>
+<h1>MAMQ-Net under Real-World Image Degradations: Reproduction and Two Robustness Modifications</h1>
+<p class="sub">We reimplemented a NeurIPS 2026 forgery-localisation network that pairs transformer encoders with classical forensic filters, tested two modifications aimed at its weakness to recompressed images, and re-evaluated everything with control runs.</p>
+<div class="by">
+<div><span>Submitted by</span><b>{{meta:author}}</b><br>Reg. No. {{meta:reg}} · {{meta:programme}}</div>
+<div><span>Submitted to</span><b>{{meta:supervisor}}</b><br>{{meta:date}}</div>
+<div><span>Paper</span><b>Jia et al., NeurIPS 2026</b><br>github.com/jmhppj/MAMQ-Net</div>
+</div>
 </div>
 <div class="qrs">
 <div class="qr">{{qr:space}}<b>Interactive results</b><span>{{meta:space}}</span></div>
@@ -138,51 +146,41 @@ table.main{font-size:15.5pt}table.main th,table.main td{padding:1.2mm 1.3mm}tabl
 </section>
 </div>
 
-<!-- column 2: modifications, controls, fairness -->
+<!-- column 2: study design end to end, fairness -->
 <div class="col" style="grid-row:1 / span 2">
 <section>
-<h2><span class="n">4</span>Our two modifications</h2>
-{{fig:fig0_method}}
-<div class="mods" style="margin-top:4mm">
-<div class="mod d"><h3>DQT-FiLM <span class="chip" style="background:var(--D)">D</span></h3>Every JPEG stores its quantisation tables. Feed them to an MLP that scales and shifts the noise features, zero-initialised:
+<h2><span class="n">4</span>Our study, end to end</h2>
+{{fig:fig0_pipeline}}
+<p class="cap">(a) Five variants, one change at a time. (b) The authors' model with our two modifications attached. (c) Evaluation and the comparisons fixed in advance.</p>
+<div class="mods tight" style="margin-top:3mm">
+<div class="mod d"><h3>DQT-FiLM <span class="chip" style="background:var(--D)">D</span></h3>Every JPEG stores its quantisation tables. An MLP turns them into a scale and shift of the noise features:
 <div class="eq">N′ = N ⊙ (1 + γ(q)) + β(q)</div>Tell the model <i>how</i> the image was compressed.</div>
-<div class="mod c"><h3>Query consistency <span class="chip" style="background:var(--C)">C</span></h3>Train on a clean and a heavily degraded copy; pull the degraded copy's tamper queries to the clean ones:
+<div class="mod c"><h3>Query consistency <span class="chip" style="background:var(--C)">C</span></h3>Pull the tamper queries of a heavily degraded copy towards those of the clean image:
 <div class="eq">L = 1 − cos(Q̃<sub>heavy</sub>, sg Q̃<sub>clean</sub>)</div>Ask the model to <i>ignore</i> the compression.</div>
 </div>
 </section>
 <section>
-<h2><span class="n">5</span>Controls: one change at a time</h2>
-<p>Each idea brings side effects: compressed training data, an extra degraded view. Five variants isolate them, so every idea is a difference of two runs that share everything else.</p>
-<div class="ladder">
-<div style="background:var(--A)"><b>A</b>paper's recipe</div>
-<div style="background:var(--B)"><b>B</b>A + degradation augmentation</div>
-<div style="background:var(--C0)"><b>C0</b>B + paired heavy view</div>
-<div style="background:#d99500"><b>C</b>C0 + consistency loss</div>
-<div style="background:#df5f95"><b>D</b>B + DQT-FiLM</div>
-</div>
-<p class="cap" style="margin-top:3mm">Effects: B − A augmentation · C0 − B extra view · <b>C − C0 the loss</b> · <b>D − B FiLM</b>.</p>
-</section>
-<section>
-<h2><span class="n">6</span>Apples to apples</h2>
+<h2><span class="n">5</span>Apples to apples</h2>
 <div class="fair">
-<span class="k">Model, loss, optimiser</span><span>authors' code, vendored unmodified</span>
-<span class="k">Attacks and metric</span><span>IMDL-BenCo classes, parity-tested</span>
-<span class="k">Test sets</span><span>CASIAv1, Columbia, COVERAGE (1,200 images × 25 conditions)</span>
-<span class="k">Statistics</span><span>per-image paired differences, 95% bootstrap CIs</span>
+<span class="k">Model, loss, optimiser</span><span>authors' code, unmodified</span>
+<span class="k">Attacks and metric</span><span>IMDL-BenCo code, parity-tested</span>
+<span class="k">Test sets</span><span>CASIAv1, Columbia, COVERAGE: 1,200 images × 25 conditions</span>
+<span class="k">Statistics</span><span>per-image paired differences, 95% bootstrap CI</span>
 <span class="k">Model selection</span><span>none: the final epoch is always reported</span>
-<span class="k x">Not matched</span><span class="x">training scale (5k vs 826k images; 15 vs 150 epochs); one seed</span>
+<span class="k x">Not matched</span><span class="x">training scale (5k vs 826k images, 15 vs 150 epochs); one seed</span>
 </div>
 </section>
 <section>
-<h2><span class="n">7</span>All variants, all test sets</h2>
-{{main_table}}
-<p class="cap">Pixel F1. <i>Attacks</i>: mean over the paper's 18 JPEG, blur and noise conditions. <i>Heavy</i>: ×0.5 + JPEG 50 (ours). Bold: best of our variants. Robustness costs clean accuracy on Columbia, whose splices are uncompressed.</p>
+<h2><span class="n">6</span>Under the heaviest chain</h2>
+<p style="margin-bottom:4mm">F1 on CASIAv1 after ×0.5 + JPEG 50:</p>
+{{bars:heavy}}
+<p class="cap" style="margin-top:3mm">The two training changes, B and C0, tripled F1; the consistency loss (C) and DQT-FiLM (D) did not add to them.</p>
 </section>
 </div>
 
 <!-- columns 3-4 top: the central result -->
 <section class="span2" style="grid-row:1">
-<h2><span class="n">8</span>Recomputed results: what each change did on its own</h2>
+<h2><span class="n">7</span>Recomputed results: what each change did on its own</h2>
 {{fig:fig7_effect_matrix}}
 <p class="cap">Mean per-image change in pixel F1 between two variants that differ only in that change. Bold, coloured: 95% CI excludes 0; grey: it does not. CAS = CASIAv1, COL = Columbia, COV = COVERAGE.</p>
 </section>
@@ -190,11 +188,10 @@ table.main{font-size:15.5pt}table.main th,table.main td{padding:1.2mm 1.3mm}tabl
 <!-- column 3 bottom -->
 <div class="col" style="grid-column:3;grid-row:2">
 <section>
-<h2><span class="n">9</span>Under the heaviest chain</h2>
-<p style="margin-bottom:4mm">F1 on CASIAv1 after ×0.5 + JPEG 50:</p>
-{{bars:heavy}}
-<p class="cap" style="margin-top:3mm">Together, the training changes B and C0 tripled F1; the consistency loss (C) and FiLM (D) did not add to them.</p>
-<h3 style="margin-top:5mm">Random test images, same chain</h3>
+<h2><span class="n">8</span>All variants, all test sets</h2>
+{{main_table}}
+<p class="cap">Pixel F1. <i>Attacks</i>: mean of the paper's 18 JPEG, blur and noise conditions. <i>Heavy</i>: ×0.5 + JPEG 50 (ours). Bold: best of our variants.</p>
+<h3 style="margin-top:5mm">Random CASIAv1 test images under the heaviest chain</h3>
 {{strips}}
 </section>
 </div>
@@ -202,14 +199,14 @@ table.main{font-size:15.5pt}table.main th,table.main td{padding:1.2mm 1.3mm}tabl
 <!-- column 4 bottom -->
 <div class="col" style="grid-column:4;grid-row:2">
 <section>
-<h2><span class="n">10</span>Why the ideas failed</h2>
+<h2><span class="n">9</span>Why the ideas failed</h2>
 <div class="why">
 <div class="d"><b class="num">&lt; 1%</b>average scaling of the noise features by the trained FiLM layer, barely different between JPEG qualities: the model left it unused.</div>
 <div class="c"><b class="num">0.2 → 0.76–0.93</b>agreement of the two views' centred queries: the loss worked as designed, yet cost accuracy. Raw cosine was degenerate and a running-mean version collapsed first.</div>
 </div>
 </section>
 <section>
-<h2><span class="n">11</span>Findings</h2>
+<h2><span class="n">10</span>Findings</h2>
 <ol class="find">
 <li>The reproduction is <b>competent at its scale</b>: clean F1 0.729 on CASIAv1, level with same-data models trained 10× longer.</li>
 <li><b>Training made the model robust:</b> degradation augmentation and a paired heavy view lifted F1 under the heaviest chain from <span class="hl">0.15 to 0.46</span>.</li>
@@ -219,7 +216,7 @@ table.main{font-size:15.5pt}table.main th,table.main td{padding:1.2mm 1.3mm}tabl
 </ol>
 </section>
 <section>
-<h2><span class="n">12</span>What this does not show</h2>
+<h2><span class="n">11</span>What this does not show</h2>
 <ul style="font-size:19pt;line-height:1.32;margin:0">
 <li><b>One seed:</b> intervals cover test images, not training runs.</li>
 <li><b>Small scale:</b> FiLM may need more varied data to become useful.</li>

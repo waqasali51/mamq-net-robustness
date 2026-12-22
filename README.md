@@ -109,7 +109,8 @@ bash scripts/download.sh
 .venv/Scripts/python.exe demo/app.py                 # http://127.0.0.1:7860
 
 # 6. submission: project report and poster (PDF), and the evidence package
-.venv/Scripts/python.exe scripts/make_schematic.py
+.venv/Scripts/python.exe scripts/make_schematic.py   # architecture sketch (web report history)
+.venv/Scripts/python.exe scripts/make_pipeline.py    # Figure 1: the study end to end
 .venv/Scripts/python.exe scripts/build_paper_report.py
 .venv/Scripts/python.exe scripts/build_pdf.py --site build/paper_report --out report/MAMQ-Net_project_report.pdf
 .venv/Scripts/python.exe scripts/build_poster.py

@@ -1,5 +1,12 @@
 {
-  "author": "",
+  "university": "Air University",
+  "department": "Department of Creative Technologies",
+  "course": "Special Topics in Computer Vision (AI802)",
+  "kind": "Semester Project",
+  "author": "Waqas Ali Khan",
+  "reg": "2600579",
+  "programme": "PhD (Artificial Intelligence)",
+  "supervisor": "Dr. Ehatisham Ul Haq",
   "date": "December 2026",
   "repo": "github.com/waqasali51/mamq-net-robustness",
   "space": "huggingface.co/spaces/waqas51/mamq-net-robustness",

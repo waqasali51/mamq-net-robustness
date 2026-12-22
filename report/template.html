@@ -109,7 +109,7 @@ footer{font-size:14px;color:var(--mute)}
 <section class="band" id="setup"><div class="wrap">
 <h2>The paper, our two ideas, and the controls that make them testable</h2>
 <p>MAMQ-Net localises tampered pixels by fusing a transformer with classical forensic filters (SRM, Bayar and NoisePrint++ noise residuals, Sobel edges). Its own robustness tables show large drops under JPEG compression and blur, which every shared photo goes through. We tested two changes aimed at that weakness and added control variants so that each change is measured on its own.</p>
-{{figure:fig0_method|Figure 1. Variants on the MAMQ-Net architecture. D feeds the JPEG quantisation tables (DQT) to the noise branch through FiLM; C ties the tamper queries of a clean and a heavily degraded view together.}}
+{{figure:fig0_pipeline|Figure 1. The study end to end. (a) Five variants trained on the same data, one change at a time. (b) The authors' MAMQ-Net with DQT-FiLM (D, pink) on the noise branch and the query consistency loss (C, yellow) on the queries of a clean and a heavily degraded view. (c) The evaluation and the comparisons fixed in advance.}}
 {{variants}}
 {{figure:fig1_degradations|Figure 2. The test attacks (authors' code) and the two social-media chains we added, on one CASIAv1 image; insets enlarge the tampered region.}}
 </div></section>
