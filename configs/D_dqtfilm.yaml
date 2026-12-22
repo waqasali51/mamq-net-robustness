@@ -1,14 +1,13 @@
-name: D_dqtfilm          # C + JPEG quantisation-table FiLM conditioning of the noise branch
+name: D_dqtfilm          # B + JPEG quantisation-table FiLM conditioning of the noise branch (only difference from B)
 train_list: casia2_train.json
 aug: strong               # IMDLBenCo transforms without JPEG + rescale U(0.5,1) p=0.4, JPEG QF50-100 p=0.6
-paired: true              # second view: rescale U(0.5,0.8) + JPEG QF45-60
-cons_weight: 0.5          # weight of mean (1 - cos) over Q1..Q4 on centred queries (untuned; keeps it below the task loss at start)
-cons_center: batch      # centre both views by the mean of the paired mini-batch (stop-grad); see query_consistency
+paired: false
+cons_weight: 0.0
 dqt_film: true
 epochs: 15
 warmup_epochs: 1
-batch_size: 2             # pairs; 2 pairs = 4 images per micro-batch
-accum: 16                 # 2 x 16 = 32 samples (64 images) per optimiser step
+batch_size: 4
+accum: 8                  # 4 x 8 = 32 samples per optimiser step
 lr: 1.0e-4
 min_lr: 5.0e-7
 weight_decay: 0.05
