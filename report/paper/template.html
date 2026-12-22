@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAMQ-Net under real-world image degradations: project report</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{--ink:#1b1b1b;--mute:#5f5f5f;--rule:#cfcfcf;--soft:#f5f3ef;--accent:#8a1538;
+  --A:#257de0;--B:#f47230;--C0:#00b894;--C:#f2a600;--D:#ee7fac}
+@page{size:A4;margin:20mm 19mm 19mm 19mm;
+  @bottom-center{content:counter(page);font:500 8.5pt "Libre Franklin",sans-serif;color:#777}
+  @top-left{content:"MAMQ-Net under real-world image degradations";font:500 7.5pt "Libre Franklin",sans-serif;color:#999}
+  @top-right{content:"Implementation, modification and re-evaluation";font:500 7.5pt "Libre Franklin",sans-serif;color:#999}}
+@page:first{@top-left{content:none}@top-right{content:none}}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0 auto;max-width:172mm;color:var(--ink);font:10.4pt/1.5 "Source Serif 4",Georgia,serif;
+  font-optical-sizing:auto;hyphens:auto;text-rendering:optimizeLegibility}
+@media screen{body{padding:18mm 0}}
+h1,h2,h3,.sans,figcaption,table,.kicker,.links,.glance,.byline{font-family:"Libre Franklin",system-ui,sans-serif}
+.kicker{font-size:8.5pt;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 3mm}
+h1{font-size:22pt;line-height:1.12;font-weight:800;margin:0 0 3mm;letter-spacing:-.01em}
+.sub{font:italic 12pt/1.35 "Source Serif 4",serif;color:var(--mute);margin:0 0 4mm}
+.byline{font-size:9pt;color:var(--mute);margin:0 0 5mm}
+.byline b{color:var(--ink)}
+.links{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;font-size:8.2pt;margin:0 0 5mm}
+.links div{border-top:2px solid var(--ink);padding-top:1.5mm}
+.links span{display:block;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;font-size:7pt;font-weight:700}
+.links a{color:var(--ink);text-decoration:none;word-break:break-all}
+.abstract{background:var(--soft);padding:4mm 5mm;margin:0 0 5mm;border-left:3px solid var(--accent)}
+.abstract h2{font-size:9pt;letter-spacing:.1em;text-transform:uppercase;margin:0 0 1.5mm;counter-increment:none}
+.abstract h2::before{content:none}
+.abstract p{margin:0}
+.glance{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:0 0 4mm;break-inside:avoid}
+.glance div{border:1px solid var(--rule);border-radius:2mm;padding:3mm;font-size:7.8pt;line-height:1.35;color:var(--mute)}
+.glance b{display:block;font-size:15pt;line-height:1.1;color:var(--ink);font-weight:800;margin-bottom:1.2mm}
+.glance .neg b{color:var(--accent)}
+body{counter-reset:h2 fig}
+h2{font-size:13.5pt;font-weight:800;margin:7mm 0 2.5mm;line-height:1.2;break-after:avoid;counter-increment:h2;counter-reset:h3}
+h2::before{content:counter(h2) "\2002";color:var(--accent)}
+h2.nonum{counter-increment:none}h2.nonum::before{content:none}
+h3{font-size:10.6pt;font-weight:700;margin:4.5mm 0 1.5mm;break-after:avoid;counter-increment:h3}
+h3::before{content:counter(h2) "." counter(h3) "\2002";color:var(--mute)}
+.appendix h2::before{content:"Appendix " counter(h2, upper-alpha) "\2002"}
+.appendix{counter-reset:h2}
+p{margin:0 0 2.4mm;text-align:justify}
+ul,ol{margin:0 0 2.6mm;padding-left:5mm}li{margin:0 0 1.1mm}
+a{color:inherit}
+code{font:8.6pt/1.4 Consolas,"Cascadia Mono",monospace;background:#f1f1f1;padding:0 1mm;border-radius:1mm}
+.eq{text-align:center;margin:2.5mm 0 3mm;font-style:italic}
+.eq .n{float:right;font-style:normal;color:var(--mute)}
+figure{margin:3.5mm 0 4.5mm;break-inside:avoid}
+figure.fig img{display:block;width:var(--w,100%);margin:0 auto}
+figcaption{font-size:8.1pt;line-height:1.4;color:#444;margin-top:2mm;text-align:left}
+figcaption b{color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:7.6pt;line-height:1.3;font-variant-numeric:tabular-nums}
+thead th{border-bottom:1px solid var(--ink);font-weight:700;text-align:right;padding:1.2mm 1.2mm;vertical-align:bottom}
+thead tr:first-child th{border-top:1.5px solid var(--ink)}
+th:first-child,td:first-child{text-align:left}
+td{padding:.9mm 1.2mm;text-align:right;border-bottom:.5px solid #e3e3e3}
+tbody tr:last-child td{border-bottom:1.5px solid var(--ink)}
+th.grp{text-align:center;border-bottom:.5px solid var(--rule)}
+td.b,td strong{font-weight:700}
+tr.ref td{color:var(--mute);font-style:italic}
+table.main{font-size:7.4pt}table.main td:first-child{white-space:nowrap}table.main th,table.main td{padding-left:.9mm;padding-right:.9mm}
+figure.tbl p{font:8.1pt/1.4 "Libre Franklin",sans-serif;color:#444;margin:2.5mm 0 1mm;text-align:left}
+figure.tbl p strong{color:var(--ink)}
+.small table{font-size:7pt}
+.box{border:1px solid var(--rule);border-radius:2mm;padding:3mm 4mm;margin:3mm 0 4mm;break-inside:avoid}
+.box h4{font:700 8.5pt "Libre Franklin",sans-serif;margin:0 0 1.5mm;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+.findings{counter-reset:f;list-style:none;padding:0}
+.findings li{counter-increment:f;position:relative;padding-left:8mm;margin-bottom:2.2mm;text-align:justify}
+.findings li::before{content:counter(f);position:absolute;left:0;top:0;font:800 10pt "Libre Franklin",sans-serif;
+  color:#fff;background:var(--accent);width:5.5mm;height:5.5mm;border-radius:50%;text-align:center;line-height:5.5mm}
+.sw{display:inline-block;width:2.4mm;height:2.4mm;border-radius:.6mm;vertical-align:baseline;margin-right:.8mm}
+pre{font:7.4pt/1.45 Consolas,"Cascadia Mono",monospace;background:#f6f6f6;padding:3mm;border-radius:1.5mm;white-space:pre-wrap}
+.refs{font-size:8.6pt;line-height:1.4}.refs li{margin-bottom:1.3mm;text-align:left}
+.pb{break-before:page}
+.keep{break-inside:avoid}
+</style>
+</head>
+<body>
+
+<p class="kicker">Project report · NeurIPS 2026 paper implementation</p>
+<h1>MAMQ-Net under real-world image degradations: a reproduction and two robustness modifications</h1>
+<p class="sub">Implementing a forgery-localisation network that pairs deep encoders with classical forensic filters, modifying it for recompressed images, recomputing its results and testing each change against a control</p>
+<p class="byline">{{meta:author}}<b>{{meta:date}}</b> · trained and evaluated on one NVIDIA RTX 5080 (16 GB)</p>
+
+<div class="links">
+<div><span>Paper</span><a href="https://{{meta:paper}}">Jia et al., MAMQ-Net, NeurIPS 2026</a></div>
+<div><span>Code and all results</span><a href="https://{{meta:repo}}">{{meta:repo}}</a></div>
+<div><span>Interactive results</span><a href="https://{{meta:space}}">{{meta:space}}</a></div>
+</div>
+
+<div class="abstract">
+<h2>Abstract</h2>
+<p>Image forgery localisation marks the pixels of a photograph that were edited. MAMQ-Net (NeurIPS 2026) does this with two transformer encoders, one fed the RGB image and one fed noise residuals from classical forensic filters (SRM, BayarConv and NoisePrint++), linked stage by stage and decoded through learnable tamper-aware queries. Its own robustness tables show that accuracy falls when an image is recompressed or blurred, which is what happens to most photos shared online. We reimplemented the paper's training and evaluation around the authors' unmodified model code, reproduced it at reduced scale (CASIAv2, 5k images, 15 epochs), and tested two modifications aimed at that weakness: conditioning the noise branch on the image's JPEG quantisation tables (DQT-FiLM), and a loss that makes the tamper queries of a clean and a heavily degraded copy agree. Each change was measured against a control that differs from it in that change alone, on three test sets under 25 conditions, with per-image bootstrap intervals. The reproduction reaches clean F1 0.729 on CASIAv1, level with published models trained on the same data for ten times longer. Neither modification helped: DQT-FiLM left the model unchanged within about 0.02 F1, and the consistency loss lowered F1 in 18 of 21 condition groups against its control. What did make the model robust was how it was trained: degradation augmentation, and a heavily degraded second copy of each image, raised F1 under the heaviest social-media chain on CASIAv1 from 0.154 to 0.461.</p>
+</div>
+
+<div class="glance">
+<div><b>0.729</b>clean F1 on CASIAv1 for the reproduction, against 0.721 for the best same-data published models (150–200 epochs)</div>
+<div><b>0.15 → 0.46</b>F1 under ×0.5 + JPEG 50 on CASIAv1, paper's recipe (A) → degradation training with a paired heavy view (C0)</div>
+<div class="neg"><b>18 / 21</b>condition groups where the consistency loss lowered F1 against its control; it raised none</div>
+<div class="neg"><b>&lt; 1%</b>average scaling of the noise features by the trained DQT-FiLM layer: the model left it unused</div>
+</div>
+
+<h2>Introduction</h2>
+<p>A photo that has been spliced, cloned or retouched usually leaves traces at the pixel level: a seam in the noise pattern, a mismatch in compression history, an edge that is too sharp. Forgery-localisation networks learn to find those traces and output a mask of the edited region. The difficulty is that the same traces are fragile. Resizing, JPEG recompression and blurring, all routine when an image passes through a messaging app or social network, overwrite much of the evidence the network relies on.</p>
+<p>MAMQ-Net [1] is a recent, strong model for this task, and its appendix is candid about the problem: localisation degrades under heavy recompression and resizing. The project brief asked for a recent NeurIPS 2026 method to be implemented, modified, re-evaluated and compared. We chose MAMQ-Net because its code is public, it combines deep encoders with classical image-forensics filters, and its stated weakness suggests concrete modifications. The study had about twelve hours on a single GPU, so the paper's training (826,556 images for 150 epochs on two GPUs) could not be repeated. Instead, every comparison was designed to be fair at the scale we could afford: the authors' model code, losses and evaluation code are used unchanged, and every modification is tested against a control that differs from it in that one change.</p>
+<p>The report follows the brief. Section 2 describes the paper and its method, Section 3 our implementation, and Section 4 the two modifications and the controls that make them testable. Section 5 gives the test protocol, Section 6 the recomputed results, Section 7 the analysis of why the modifications behaved as they did, and Section 8 the findings. Section 9 lists what the evidence does not show, and Section 10 points to the code, logs and demo that support every number here.</p>
+
+<h2>The chosen paper and its method</h2>
+<p><b>Paper.</b> M. Jia, Z. Zhang, J. Zhang, S. Wang, F. Kou, L. Shi, S. Niu and J. Pei, <i>MAMQ-Net: Robust Image Forgery Localization via Complementary Tampering Features and Multi-level Tamper-aware Queries Aggregation</i>, NeurIPS 2026 [1]. Official code: <code>github.com/jmhppj/MAMQ-Net</code> (MIT licence). The paper is attached to the submission.</p>
+<h3>Architecture</h3>
+<p>MAMQ-Net reads an image twice (Figure 1, grey boxes). The RGB view goes into a SegFormer MiT-B3 encoder [3], the <i>global artifact extractor</i>. The second view is a noise image produced by the <b>Multi-domain Noise-sensitive Fusion Module (MNFM)</b>, which is where classical computer vision enters the network. MNFM runs three filters in parallel and fuses them with a 3×3 convolution:</p>
+<ul>
+<li><b>SRM</b> high-pass filters [4], fixed kernels from steganalysis that suppress image content and keep local noise statistics;</li>
+<li><b>BayarConv</b> [5], a constrained convolution whose kernel is forced to act as a learnable prediction-error filter;</li>
+<li><b>NoisePrint++</b> [6], a pretrained, frozen network that extracts a camera-model noise fingerprint.</li>
+</ul>
+<p>A second MiT-B3, the <i>local artifact extractor</i>, encodes this noise view. After each of the four encoder stages, a <b>Dual-modal Feature Cross-guided Module (DFCM)</b> aligns the RGB features to the noise features and lets each branch re-weight the other through channel attention, so the two branches are extracted and fused in alternation rather than merged once at the end. A set of learnable <b>tamper-aware queries</b> is updated at every stage by the <b>Multi-level Feature Aggregation Module (MFAM)</b>, two cross-attention blocks (queries attend to noise features, then RGB features) and one self-attention block, giving one query embedding per level, Q<sub>1</sub> to Q<sub>4</sub>. The <b>Query-driven Multi-level Feature Decoder (QMFD)</b> fuses each level's RGB and noise features with dilated convolutions, multiplies them by that level's query embeddings to select tamper-relevant features, and upsamples and concatenates all levels into the final mask. An <b>Edge Supervision Module</b> predicts the boundary of the edited region from the RGB features.</p>
+{{fig:1|fig0_method|The MAMQ-Net architecture (grey, used unchanged) and where each of our variants changes it. B changes only the training data; D adds DQT-FiLM to the noise branch; C0 adds a heavily degraded second copy of each training image; C adds a consistency loss on the queries Q<sub>1</sub>–Q<sub>4</sub> to C0.|100}}
+<h3>Training objective and the paper's protocol</h3>
+<p>Both outputs are trained with Dice loss [11], which copes with the small share of tampered pixels:</p>
+<p class="eq">L<sub>task</sub> = 0.2 · Dice(M<sub>pred</sub>, M<sub>gt</sub>) + 0.8 · Dice(E<sub>pred</sub>, E<sub>gt</sub>)<span class="n">(1)</span></p>
+<p>The paper trains on Protocol-CAT (CASIAv2, IMD2020, Fantastic Reality and tampered COCO; 826,556 images) at 512×512 for 150 epochs, batch size 32, with AdamW (weight decay 0.05) and a cosine schedule from 1×10<sup>−4</sup> to 5×10<sup>−7</sup>, all within the IMDL-BenCo framework [2]. It reports pixel-level F1 of 0.873 on CASIAv1, 0.939 on Columbia and 0.659 on COVERAGE, and robustness curves under JPEG compression (quality 100 to 50), Gaussian blur (kernel 3 to 23) and Gaussian noise. Averaged over its attack levels on CASIAv1, F1 is 0.803 under JPEG, 0.805 under noise and 0.643 under blur, so blur is the weakest of the three families (Table 4).</p>
+
+<h2>Implementation</h2>
+<h3>Code and pretrained weights</h3>
+<p>The official repository is vendored unmodified at commit <code>4915518</code>; all of our code lives in a separate package (<code>mamqx/</code>) that imports the model without editing it. The authors' training script depends on multi-GPU NCCL, which is unavailable on Windows, so the training loop was rewritten as a single-process loop with the same optimiser, parameter groups and schedule. Two loading problems in the upstream code were found and fixed outside it. The MiT-B3 ImageNet weights are loaded with <code>strict=False</code>, so a checkpoint in the wrong key layout loads nothing and raises no error; we convert the checkpoint and verify every encoder tensor after construction. NoisePrint++ is taken from the official TruFor weights and loaded strictly.</p>
+<h3>Training at our scale</h3>
+<p>Every variant trains on CASIAv2 only (5,123 tampered images with corrected masks) for 15 epochs, with one warm-up epoch, the paper's optimiser and learning-rate range, and a batch of 32 samples formed as 4 images × 8 accumulation steps (16 GB does not fit 8 images at 512 px). Mixed precision (bf16) is used for speed, with the Dice losses computed in fp32. All variants share the seed (42), and the final-epoch checkpoint is always the one evaluated: no test image is used to choose a model. A run of A, B or D takes 77–90 minutes; C0 and C, which see two copies of each image, take about three hours. The five reported runs used about 10 GPU-hours, plus two aborted versions of C described in Section 7.</p>
+<h3>Making the comparison fair</h3>
+<p>Training scale is the only intended difference from the paper. Everything that decides what a number means is the authors' own, and Table 1 lists how each item is checked. The evaluation calls IMDL-BenCo's own attack and metric classes (version 0.1.29), and a test script (<code>tests/test_protocol.py</code>) confirms that our pre-processing, attacks and scores match IMDL-BenCo exactly.</p>
+<figure class="tbl"><div class="scroll"><table>
+<thead><tr><th>Item</th><th style="text-align:left">Paper</th><th style="text-align:left">This study</th><th style="text-align:left">Check</th></tr></thead>
+<tbody>
+<tr><td>Model code, loss</td><td style="text-align:left">official repository</td><td style="text-align:left">same code, vendored unmodified</td><td style="text-align:left">commit 4915518</td></tr>
+<tr><td>Pretrained weights</td><td style="text-align:left">MiT-B3 (ImageNet), NoisePrint++</td><td style="text-align:left">same, strict loading</td><td style="text-align:left">per-tensor check</td></tr>
+<tr><td>Optimiser, schedule, batch, input size</td><td style="text-align:left">AdamW, cosine 1e-4→5e-7, 32, 512 px</td><td style="text-align:left">same (32 = 4 × 8 accumulation)</td><td style="text-align:left">configs/*.yaml</td></tr>
+<tr><td><b>Training data, epochs</b></td><td style="text-align:left"><b>Protocol-CAT, 826k images, 150</b></td><td style="text-align:left"><b>CASIAv2, 5.1k images, 15</b></td><td style="text-align:left">the one deliberate difference</td></tr>
+<tr><td>Test pre-processing, attacks</td><td style="text-align:left">IMDL-BenCo</td><td style="text-align:left">IMDL-BenCo classes, fp32</td><td style="text-align:left">tests/test_protocol.py</td></tr>
+<tr><td>Metric</td><td style="text-align:left">per-image pixel F1 at 0.5, averaged</td><td style="text-align:left">same evaluator</td><td style="text-align:left">tests/test_protocol.py</td></tr>
+<tr><td>Test sets</td><td style="text-align:left">CASIAv1, Columbia, COVERAGE, NIST16</td><td style="text-align:left">first three (NIST16 needs a licence)</td><td style="text-align:left">data_lists/</td></tr>
+</tbody></table></div><figcaption><b>Table 1.</b> What is matched with the paper and what is not.</figcaption></figure>
+<p>Because the scale differs, results are read on three levels. Variants are compared with each other directly, since they share everything except the change under test; these comparisons carry the study's claims. The reproduction is compared with published models trained on the same 5k images with the same evaluator (IMDL-BenCo's Protocol-MVSS [2]), which shows whether a 15-epoch run is a competent model at this data scale. Finally, the paper's own numbers are shown alongside ours for reference, and the scale-free quantity <i>retention</i> (attacked F1 divided by clean F1) is compared with the paper's.</p>
+
+<h2>Our modifications</h2>
+<p>Both modifications target the weakness the paper reports: the noise evidence MAMQ-Net relies on is overwritten by recompression and resizing. They attack it from two sides, one by telling the model what happened to the image, the other by asking it to ignore what happened.</p>
+<h3>Modification 1: DQT-FiLM, telling the noise branch how the image was compressed</h3>
+<p>A JPEG file stores the quantisation tables (DQT) its encoder used, two 8×8 tables that fix how coarsely each frequency was rounded. They describe the compression the noise branch has to see through, and they are available for free in every JPEG. D feeds them, as a 129-dimensional vector (two tables plus a flag for never-compressed images), through a small MLP that outputs a per-channel scale γ and shift β, and applies feature-wise linear modulation (FiLM) [7] to the noise features N at the MNFM output and after each of the four stages:</p>
+<p class="eq">N′ = N ⊙ (1 + γ(q)) + β(q),&emsp;(γ, β) = MLP(q)<span class="n">(2)</span></p>
+<p>The last layer of the MLP is initialised at zero, so D starts as an exact copy of its base. Training is free to move γ and β away from zero only if the tables help. During training and testing every JPEG operation is a real libjpeg encode, so the tables are always the ones that produced the image.</p>
+<h3>Modification 2: a compression-invariant consistency loss on the tamper queries</h3>
+<p>The query embeddings Q<sub>1</sub>–Q<sub>4</sub> summarise, at each level, what the network believes is tampered. If the edited region is the same, a clean and a heavily degraded copy of an image should produce the same queries. C trains on pairs: each image is seen as usual and as a heavily degraded copy (downscaled by 0.5–0.8, JPEG quality 45–60, restored to size), both views are supervised with Eq. (1), and a cosine loss pulls the degraded view's queries towards the clean view's, which act as a fixed target (stop-gradient, as in SimSiam [12]):</p>
+<p class="eq">L<sub>cons</sub> = ¼ Σ<sub>i=1..4</sub> [ 1 − cos( Q̃<sub>i</sub><sup>heavy</sup>, sg(Q̃<sub>i</sub><sup>clean</sup>) ) ],&emsp;L = L<sub>task</sub><sup>clean</sup> + L<sub>task</sub><sup>heavy</sup> + 0.5 · L<sub>cons</sub><span class="n">(3)</span></p>
+<p>The tilde marks queries centred by the mean of the current mini-batch. Section 7.1 explains why the loss as first specified, without centring, carries no signal, and why an earlier centring scheme failed.</p>
+<h3>Controls: separating each idea from what comes with it</h3>
+<p>Each modification brings something besides the idea itself. Learning from compression tables only makes sense if the training images are compressed in varied ways, and a consistency loss needs a degraded second view, which is itself extra training data. Without controls, a gain could come from these side effects rather than the idea. The study therefore trains five variants (Table 2), arranged so that each idea is measured by a difference of two variants that share everything else. D was first planned on top of C; it was moved onto B when C trailed B during training, so that D − B measures FiLM on the strongest base available at the time.</p>
+<figure class="tbl"><div class="scroll"><table>
+<thead><tr><th>Variant</th><th style="text-align:left">Training change</th><th style="text-align:left">Isolates</th></tr></thead>
+<tbody>
+<tr><td><span class="sw" style="background:var(--A)"></span><b>A</b> paper's model</td><td style="text-align:left">authors' code and IMDL-BenCo augmentation (random JPEG quality 70–100, p 0.2)</td><td style="text-align:left">reference</td></tr>
+<tr><td><span class="sw" style="background:var(--B)"></span><b>B</b> degradation training</td><td style="text-align:left">A with augmentation matched to the attacks: rescale ×0.5–1 (p 0.4), JPEG quality 50–100 (p 0.6)</td><td style="text-align:left">B − A: augmentation</td></tr>
+<tr><td><span class="sw" style="background:var(--C0)"></span><b>C0</b> paired heavy view</td><td style="text-align:left">B plus a heavily degraded second copy of every image, both supervised</td><td style="text-align:left">C0 − B: the extra view</td></tr>
+<tr><td><span class="sw" style="background:var(--C)"></span><b>C</b> consistency loss</td><td style="text-align:left">C0 plus L<sub>cons</sub> (Eq. 3), weight 0.5</td><td style="text-align:left">C − C0: <b>modification 2</b></td></tr>
+<tr><td><span class="sw" style="background:var(--D)"></span><b>D</b> DQT-FiLM</td><td style="text-align:left">B plus DQT-FiLM (Eq. 2), zero-initialised</td><td style="text-align:left">D − B: <b>modification 1</b></td></tr>
+</tbody></table></div><figcaption><b>Table 2.</b> The five variants. Data, seed, schedule, batch of 32 samples per step, final-epoch checkpoint and evaluation are identical; C0 and C use 2 pairs × 16 accumulation steps, so they take the same number of optimiser steps as A, B and D.</figcaption></figure>
+
+<h2>Experimental setup</h2>
+<p><b>Test sets.</b> CASIAv1 (920 tampered images, splicing and copy-move), Columbia (180 uncompressed spliced images) and COVERAGE (100 copy-move images with near-identical decoys). Nine COVERAGE masks have the wrong size and are resized to their images. NIST16 is omitted because it requires a licence agreement.</p>
+<p><b>Conditions.</b> 25 per test set (Figure 2): clean; the paper's grid of JPEG quality 100, 90, 80, 70, 60, 50, Gaussian blur kernel 3–23 and Gaussian noise variance 3–23 (the variance follows the authors' code; the paper's text calls it a standard deviation); rescaling ×0.5–1.5; and two social-media chains we added, ×0.75 + JPEG 70 and ×0.5 + JPEG 50 (downscale, compress, restore the size). The chains are reported separately and are not part of the paper's protocol.</p>
+<p><b>Metrics and statistics.</b> Pixel F1 and IoU at threshold 0.5 and pixel AUC, computed per image and averaged, as in the paper. A difference between two variants is the mean of their per-image differences, with a 95% bootstrap interval over test images (4,000 resamples). An interval that excludes zero is called significant. All variants are single training runs, so the intervals cover the choice of test images, not run-to-run variation.</p>
+{{fig:2|fig1_degradations|The test conditions on one CASIAv1 image: the paper's attacks (authors' code) at increasing strength and our two social-media chains. Insets enlarge the tampered region.|100}}
+
+<h2>Results</h2>
+<h3>Reproduction against the paper</h3>
+<p>On clean images (Table 3), the faithful reproduction A reaches F1 0.729 on CASIAv1 and 0.909 on Columbia. The best published models trained on the same 5k images with the same evaluator, TruFor and IML-ViT, reach 0.721 on CASIAv1 after 150–200 epochs; on Columbia, A is above every Protocol-MVSS model listed. A 15-epoch run of MAMQ-Net is therefore a competent model at this data scale, and the gap to the paper's 0.873 is what one would expect from training on 160 times fewer images for a tenth of the epochs. COVERAGE is the exception: A reaches 0.254, against 0.659 in the paper and 0.42–0.44 for TruFor and IML-ViT. Copy-move with decoys appears to need more training data than splicing.</p>
+{{tab:3|T1_clean_vs_paper}}
+<p>Under attack (Table 4, Figure 3), A keeps a smaller share of its clean accuracy than the full-scale model under JPEG on CASIAv1 (retention 0.79 against 0.92) and on Columbia (0.84 against 0.97), while noise retention is close to the paper's (0.93 against 0.92 on CASIAv1). Blur is the hardest attack for both. The paper's training also applies random JPEG compression, but to a far larger and more varied dataset; at our scale, the authors' augmentation (JPEG quality 70–100 for one image in five) does not reproduce its JPEG robustness.</p>
+{{tab:4|T2_attacks_vs_paper}}
+{{fig:3|fig3_robustness_curves|Pixel F1 against attack strength for every variant on the three test sets. Grey diamonds: the paper's full-scale model, where it reports more than one level.|100}}
+{{fig:4|fig4_retention_vs_paper|Retention (attacked F1 divided by clean F1) against the paper's full-scale model. Rescaling is left out because the paper does not state its procedure, and our ×0.5 scores exceed the paper's (Appendix B).|100}}
+
+<h3>All variants</h3>
+<p>Table 5 summarises every variant on clean images, on the mean of the paper's 18 attack conditions and on the heaviest social-media chain. On CASIAv1, the ranking under attack is C0, then B and D (nearly tied), then A and C. Under the heaviest chain, C0 scores 0.461 against 0.154 for A. On Columbia, A remains the best variant on clean images and on the paper's attacks, and every robustness variant gives up clean accuracy there; only under the social-media chains do the robustness variants overtake it. COVERAGE is best served by C0 under all three summaries.</p>
+{{main_table:5}}
+
+<h3>One change at a time</h3>
+<p>Figure 5 is the central result. Each block shows one change, measured as the per-image difference between the two variants that differ only in that change, on each test set and attack group. Read block by block:</p>
+
+<ul>
+<li><b>Degradation training (B − A) is the largest single gain</b>, and it is not free. On CASIAv1 it raises F1 in every group, by 0.06 under JPEG and 0.21 under the heaviest chain, and slightly raises clean F1 (+0.019, interval +0.005 to +0.033). On Columbia it lowers clean F1 by 0.12, and on COVERAGE by 0.08.</li>
+<li><b>The paired heavy view (C0 − B) adds a second gain.</b> On CASIAv1 it adds 0.10 under the heaviest chain and 0.05 under blur. On COVERAGE it raises F1 in all seven groups, clean included (+0.10). On Columbia it is neutral except under blur (−0.05). This control was planned to isolate the consistency loss; it turned out to be the most useful training change in the study.</li>
+<li><b>The consistency loss (C − C0) lowers F1</b> in 18 of 21 cells, by 0.04 to 0.12, and raises none. The apparent gain C showed over B before C0 finished (+0.06 under the heaviest chain on CASIAv1) came from the extra view, not from the loss.</li>
+<li><b>DQT-FiLM (D − B) changes almost nothing.</b> Only 2 of 21 cells are significant, and they point in opposite directions (noise on CASIAv1, −0.015; noise on Columbia, +0.046).</li>
+</ul>
+{{fig:5|fig7_effect_matrix|The effect of each change on its own: mean per-image difference in pixel F1 between two variants that differ only in that change. Coloured cells with bold values have a 95% bootstrap interval that excludes zero; grey cells do not. CAS: CASIAv1; COL: Columbia; COV: COVERAGE. The full table with intervals is Table A1.|100}}
+
+<h3>Qualitative comparison</h3>
+<p>Figure 6 shows the predicted tamper probability on four CASIAv1 images drawn at random, clean and under the heaviest chain. On the dog and the moose, the paper's recipe (A) loses the region under the chain and fires on texture instead, while B, C0, C and D still outline it. The flowers and the stone pillars show failures every variant shares: under the chain, all of them mark the wrong flower, and the halved, compressed pillars produce several false regions. More examples, for all three test sets and seven conditions, can be browsed on the interactive page.</p>
+{{fig:6|fig6_qualitative|Predicted tamper probability (white = tampered) for each variant on four random CASIAv1 images, clean (upper row of each pair) and after ×0.5 + JPEG 50 (lower row). Images were drawn with a fixed seed, not chosen by result.|86}}
+
+<h2>Why the modifications behaved as they did</h2>
+<h3>The consistency loss: two failures, then a loss that worked but cost accuracy</h3>
+<p>As first specified, the cosine loss was almost zero from the first step. On the trained baseline, queries from two <i>different</i> images are already more alike (cosine 0.96–0.9997) than a clean and a degraded view of the <i>same</i> image (0.95–0.9995): a shared, image-independent component dominates the embeddings, so the raw loss had no signal and the run was aborted. Subtracting the mean query exposes the image-specific part, where the two views agree only at about 0.2.</p>
+<p>A second version subtracted a running (exponential moving) mean, and the network exploited it. It let the query mean drift, the running mean lagged behind, and because the lag was the same for both views the loss fell to 0.014 without the queries learning anything about the image. When the learning rate decayed the drift stopped, the loss climbed towards 1, its gradients swamped the segmentation loss, and clean F1 fell from 0.74 to 0.62 in the last two epochs. The image-specific part of the queries had shrunk about 60-fold (Table 6, third block).</p>
+<p>The final version centres both views by the mean of the current mini-batch, which cannot lag. It did what it was designed to do: in the trained C, two views of one image agree at a centred cosine of 0.76–0.93, while different images stay apart (about −0.05), and the image-specific part of the queries is intact. Yet C is below C0 almost everywhere. The evidence is consistent with the invariance being bought by discarding information the decoder needs to draw accurate masks, but the study did not test this directly; a smaller loss weight or a warm-up might reduce the cost.</p>
+{{query_table:6}}
+
+<h3>DQT-FiLM: the layer stayed close to its starting point</h3>
+<p>Because D starts as an exact copy of B, the trained FiLM layer itself shows whether the model found the tables useful. Feeding it the tables of real JPEG encodes from quality 100 to 50 (Table 7), the noise features are rescaled by under 1% on average and 3.2% at most, and the scale changes by about 0.2% between qualities. The model left the layer close to its zero initialisation, which matches the absence of an effect in Figure 5. One plausible reading is that, once trained on compressed images (B), the noise features already adapt to compression on their own. This is one untuned setting at small scale; a larger learning rate for the new layer, more data or conditioning elsewhere in the network might behave differently.</p>
+{{tab:7|film_diagnosis}}
+
+<h2>Findings</h2>
+<ol class="findings">
+<li><b>The reproduction is faithful and competent at its scale.</b> With the authors' code and evaluation, 5k training images and 15 epochs, MAMQ-Net reaches clean F1 0.729 on CASIAv1 and 0.909 on Columbia, level with or above published models trained on the same data for 150–200 epochs. The distance to the paper's 0.873 is a matter of training scale (826k images, 150 epochs), not of the method.</li>
+<li><b>Training on degraded images is what made the model robust.</b> Augmentation matched to the attacks (B) raised F1 under every attack on CASIAv1, by up to 0.21, and supervising a heavily degraded second copy of each image (C0) added up to 0.10 more. Together they lifted F1 under the heaviest social-media chain from 0.154 to 0.461 and JPEG retention on CASIAv1 from 0.79 to 0.89 (paper: 0.92).</li>
+<li><b>Robustness costs clean accuracy on some data.</b> Every robustness variant lost 0.09–0.23 clean F1 on Columbia, whose spliced images are uncompressed; C0 recovered COVERAGE but not Columbia.</li>
+<li><b>Neither proposed modification improved on its control.</b> DQT-FiLM was left almost unused by training (features scaled by under 1%) and changed F1 by about 0.02 or less. The compression-invariant query loss, once made non-degenerate, achieved the invariance it targets but lowered F1 by 0.04–0.12 in 18 of 21 condition groups.</li>
+<li><b>Controls changed the conclusion.</b> Measured against B, the consistency-loss model looked like a robustness gain under heavy degradation (+0.06). Only the C0 control showed that this gain belonged to the extra degraded view and that the loss itself was harmful.</li>
+</ol>
+
+<h2>Limitations and future work</h2>
+<ul>
+<li><b>One seed.</b> The intervals cover test-set sampling, not training variation; differences near 0.02 may not survive a second seed. Repeating B, C0, C and D with two more seeds is the first thing to do with more compute.</li>
+<li><b>Small scale.</b> 5k images and 15 epochs against the paper's 826k and 150. The conclusions concern relative effects at this scale; DQT-FiLM in particular may need more varied compression in training to become useful.</li>
+<li><b>Untuned settings.</b> The consistency weight (0.5) and the FiLM layer's learning rate were set once. A weight sweep or a warm-up schedule is the natural next test of modification 2.</li>
+<li><b>Our centring.</b> The consistency loss as first specified (raw cosine) is degenerate, so C tests a batch-centred version.</li>
+<li><b>Test sets and rescaling.</b> NIST16 is missing; Columbia comes from a public mirror; the rescaling test is not comparable with the paper's (Appendix B).</li>
+</ul>
+
+<h2>Reproducibility and evidence</h2>
+<p>Every number, table and figure in this report is produced by scripts in the repository from the saved per-image results (<code>results/per_image/</code>, one CSV per variant with F1, IoU and AUC for each of 1,200 test images under 25 conditions). Each training run stores its configuration, a frozen copy of the code it ran, its per-epoch log and its checkpoints. The submission includes the code at the reported commit, the result tables, the per-image scores, the training and evaluation logs, and the configuration of every run. An interactive page shows 30 random test images under seven attacks with every model's mask and F1, the effect of each change with its interval, and F1 against attack strength: <a href="https://{{meta:space}}">{{meta:space}}</a>.</p>
+<pre># environment (Python 3.12; CUDA 12.8 build of PyTorch for RTX 50-series), weights and data
+uv venv .venv --python 3.12 &amp;&amp; uv pip install -r requirements.txt -c constraints.txt
+bash scripts/download.sh &amp;&amp; python scripts/prepare_data.py
+# train the five variants (resumable), check the protocol, evaluate 25 conditions x 3 test sets
+python scripts/run_queue.py configs/A_baseline.yaml configs/B_strongaug.yaml configs/C0_pairedctrl.yaml \
+       configs/C_consistency.yaml configs/D_dqtfilm.yaml
+python tests/test_protocol.py
+python -m mamqx.evaluate --runs A_baseline B_strongaug C0_pairedctrl C_consistency D_dqtfilm
+# tables, figures, diagnoses, this report and the poster
+python scripts/make_figures.py &amp;&amp; python scripts/make_schematic.py
+python scripts/diagnose_queries.py --run C_consistency &amp;&amp; python scripts/diagnose_film.py
+python scripts/build_paper_report.py &amp;&amp; python scripts/build_poster.py</pre>
+
+<h2 class="nonum">References</h2>
+<ol class="refs">
+<li>M. Jia, Z. Zhang, J. Zhang, S. Wang, F. Kou, L. Shi, S. Niu, J. Pei. MAMQ-Net: Robust image forgery localization via complementary tampering features and multi-level tamper-aware queries aggregation. <i>NeurIPS</i>, 2026. Code: github.com/jmhppj/MAMQ-Net.</li>
+<li>X. Ma, X. Zhu, L. Su, et al. IMDL-BenCo: A comprehensive benchmark and codebase for image manipulation detection &amp; localization. <i>NeurIPS Datasets and Benchmarks</i>, 2024. arXiv:2406.10580.</li>
+<li>E. Xie, W. Wang, Z. Yu, A. Anandkumar, J. M. Alvarez, P. Luo. SegFormer: Simple and efficient design for semantic segmentation with transformers. <i>NeurIPS</i>, 2021.</li>
+<li>J. Fridrich, J. Kodovský. Rich models for steganalysis of digital images. <i>IEEE Trans. Information Forensics and Security</i>, 7(3), 2012.</li>
+<li>B. Bayar, M. C. Stamm. A deep learning approach to universal image manipulation detection using a new convolutional layer. <i>ACM IH&amp;MMSec</i>, 2016.</li>
+<li>F. Guillaro, D. Cozzolino, A. Sud, N. Dufour, L. Verdoliva. TruFor: Leveraging all-round clues for trustworthy image forgery detection and localization. <i>CVPR</i>, 2023.</li>
+<li>E. Perez, F. Strub, H. de Vries, V. Dumoulin, A. Courville. FiLM: Visual reasoning with a general conditioning layer. <i>AAAI</i>, 2018.</li>
+<li>J. Dong, W. Wang, T. Tan. CASIA image tampering detection evaluation database. <i>IEEE ChinaSIP</i>, 2013.</li>
+<li>Y.-F. Hsu, S.-F. Chang. Detecting image splicing using geometry invariants and camera characteristics consistency. <i>IEEE ICME</i>, 2006.</li>
+<li>B. Wen, Y. Zhu, R. Subramanian, T.-T. Ng, X. Shen, S. Winkler. COVERAGE: A novel database for copy-move forgery detection. <i>IEEE ICIP</i>, 2016.</li>
+<li>F. Milletari, N. Navab, S.-A. Ahmadi. V-Net: Fully convolutional neural networks for volumetric medical image segmentation. <i>3DV</i>, 2016.</li>
+<li>X. Chen, K. He. Exploring simple Siamese representation learning. <i>CVPR</i>, 2021.</li>
+</ol>
+
+<div class="appendix">
+<h2 class="pb">Effect of each change, with intervals</h2>
+<div class="small">{{tab:A1|T5_one_change_at_a_time}}</div>
+<h2>Rescaling</h2>
+<div class="small">{{tab:A2|T3_scale_vs_paper}}</div>
+<h2>Training curves</h2>
+{{fig:A1|fig2_training_curves|Training loss and the monitoring curves on CASIAv1 for every variant. The monitoring curves were never used to select a checkpoint; the final epoch is always reported.|100}}
+</div>
+
+</body>
+</html>

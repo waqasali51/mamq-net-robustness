@@ -3,7 +3,7 @@ data/
 pretrained/
 runs/
 logs/
-paper/
+/paper/
 __pycache__/
 *.pyc
 *.pth
@@ -14,3 +14,5 @@ report/site/
 report/gallery/
 report/*.docx
 report/*.pdf
+!report/MAMQ-Net_project_report.pdf
+!report/MAMQ-Net_poster.pdf

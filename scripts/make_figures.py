@@ -505,6 +505,48 @@ def tables(df, rt, dd):
             L.append("")
         write_table("T4_variants_vs_A", "\n".join(L), dd)
 
+# ------------------------------------------------------------------ figure 7: every one-change effect in one view
+def fig_effect_matrix():
+    """T5 as one matrix: rows are attack groups, column blocks are the single changes, one column per test set.
+    Blue: the change raised F1; red: it lowered F1. Pale grey cells have a 95% CI that includes 0."""
+    t5 = pd.read_csv(TAB / "T5_one_change_at_a_time.csv")
+    what = {s[2]: s[3] for s in STEPS}
+    steps = [s for s in ("B − A", "C0 − B", "C − C0", "D − B") if s in set(t5.step)]
+    ds = [d for d in ("casia1", "columbia", "coverage") if d in set(t5.dataset)]
+    rows, lim = list(ROW_LABEL), 0.20
+    cmap = matplotlib.colors.LinearSegmentedColormap.from_list(
+        "div", ["#c62f30", "#ec4647", "#f6a3a3", "#efefef", "#9cc4f2", "#257de0", "#1b5fae"])
+    fig, axes = plt.subplots(1, len(steps), figsize=(2.05 * len(steps) + 1.7, 3.9), sharey=True,
+                             gridspec_kw={"wspace": 0.06})
+    axes = np.atleast_1d(axes)
+    for ax, st in zip(axes, steps):
+        sub = t5[t5.step == st].set_index(["dataset", "row"])
+        for i, r in enumerate(rows):
+            for j, d in enumerate(ds):
+                q = sub.loc[(d, r)]
+                v, sig = q.delta, (q.lo > 0 or q.hi < 0)
+                col = cmap(0.5 + 0.5 * np.clip(v / lim, -1, 1)) if sig else "#f1f1f1"
+                ax.add_patch(matplotlib.patches.Rectangle((j + 0.04, i + 0.04), 0.92, 0.92, color=col, lw=0))
+                ax.text(j + 0.5, i + 0.5, "0.00" if abs(v) < 0.005 else f"{v:+.2f}".replace("-", "−"), ha="center", va="center", fontsize=8.3,
+                        color="white" if sig and abs(v) > 0.09 else (TEXT if sig else "#9a9a9a"),
+                        fontweight="bold" if sig else "normal")
+        ax.set_xlim(0, len(ds))
+        ax.set_ylim(len(rows), 0)
+        ax.set_xticks(np.arange(len(ds)) + 0.5, [{"casia1": "CAS", "columbia": "COL", "coverage": "COV"}[d] for d in ds],
+                      fontsize=8.5)
+        ax.tick_params(length=0)
+        ax.grid(False)
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        ax.set_title(f"{st}\n{what[st]}", fontsize=9.5, pad=6)
+    axes[0].set_yticks(np.arange(len(rows)) + 0.5, [ROW_LABEL[r] for r in rows], fontsize=8.5)
+    sm = matplotlib.cm.ScalarMappable(norm=matplotlib.colors.Normalize(-lim, lim), cmap=cmap)
+    cb = fig.colorbar(sm, ax=axes, fraction=0.025, pad=0.015, ticks=[-0.2, -0.1, 0, 0.1, 0.2])
+    cb.ax.set_yticklabels(["−0.20", "−0.10", "0", "+0.10", "+0.20"], fontsize=7.5)
+    cb.set_label("change in pixel-F1", fontsize=8, color=TEXT2)
+    cb.outline.set_visible(False)
+    save(fig, "fig7_effect_matrix")
+
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
@@ -524,5 +566,7 @@ if __name__ == "__main__":
         if want("tables"):
             tables(df, rt, dd)
             ablation_table(df)
+        if want("tables") or want("matrix"):
+            fig_effect_matrix()
     if want("qualitative"):
         fig_qualitative()

@@ -14,9 +14,11 @@ re-encoding and social-media resizing (paper, Appendix M).
 | **C0** Control for C | C without the consistency loss: the same paired views, both supervised. Separates the loss from the extra supervision | `configs/C0_pairedctrl.yaml` |
 | **D** DQT-FiLM | B, with the JPEG quantisation tables (the DQT header) fed through an MLP that applies FiLM to the noise branch (MNFM output and the noise features at all four stages). Zero-initialised, so it starts out identical to B. First planned on top of C (`configs/unrun/D_on_C.yaml`, not run); moved to B because C trailed B in training, so B vs D isolates FiLM on the strongest base | `configs/D_dqtfilm.yaml` |
 
-## Report and demo
+## Report, poster and demo
 
-- **Report**: [`report/`](report/), as a web page (`report/site/index.html` after building), a Word file and a PDF, all generated from the same text (`report/content.html`) and the result tables.
+- **Project report (PDF)**: [`report/MAMQ-Net_project_report.pdf`](report/MAMQ-Net_project_report.pdf), 15 A4 pages: the paper and its method, the implementation, the two modifications and their controls, the recomputed results, the findings and appendices. Source: `report/paper/template.html`, built by `scripts/build_paper_report.py`.
+- **Poster (A0 PDF)**: [`report/MAMQ-Net_poster.pdf`](report/MAMQ-Net_poster.pdf), the whole study on one page. Source: `report/poster/template.html`, built by `scripts/build_poster.py`.
+- **Web report**: an interactive companion (`report/site/index.html` after building, plus Word and PDF exports), generated from `report/content.html` and the result tables.
 - **Interactive results**: [huggingface.co/spaces/waqas51/mamq-net-robustness](https://huggingface.co/spaces/waqas51/mamq-net-robustness), a static page with random test images side by side for every variant, the effect of each change with 95% intervals, and F1 against attack strength. Built by `scripts/build_space.py` from `space/`.
 - **Live demo (local)**: `demo/app.py` (Gradio) runs any two variants on an uploaded image under a chosen attack. Hugging Face hosts Gradio Spaces only on paid accounts; `scripts/build_gradio_space.py` packages it for one.
 
@@ -44,7 +46,7 @@ everything that decides what a number means is the authors' own:
 
 Because the training scale differs, results are read on three levels, each a fair comparison of its own kind:
 
-1. **Variants against each other (the study's claims).** A, B, C and D share data, schedule, seed and
+1. **Variants against each other (the study's claims).** All five variants share data, schedule, seed and
    evaluation, so their differences are attributable to the changes. Gains carry per-image paired 95%
    bootstrap CIs.
 2. **Against published models trained on the same data.** IMDL-BenCo's Protocol-MVSS trains on CASIAv2
@@ -105,6 +107,14 @@ bash scripts/download.sh
 .venv/Scripts/python.exe scripts/build_space.py      # then: hf upload <user>/<space> build/space . --repo-type space
 .venv/Scripts/python.exe scripts/export_demo_weights.py A_baseline B_strongaug C0_pairedctrl C_consistency D_dqtfilm
 .venv/Scripts/python.exe demo/app.py                 # http://127.0.0.1:7860
+
+# 6. submission: project report and poster (PDF), and the evidence package
+.venv/Scripts/python.exe scripts/make_schematic.py
+.venv/Scripts/python.exe scripts/build_paper_report.py
+.venv/Scripts/python.exe scripts/build_pdf.py --site build/paper_report --out report/MAMQ-Net_project_report.pdf
+.venv/Scripts/python.exe scripts/build_poster.py
+.venv/Scripts/python.exe scripts/build_pdf.py --site build/poster --out report/MAMQ-Net_poster.pdf
+.venv/Scripts/python.exe scripts/build_submission.py --paper paper/MAMQ-Net_NeurIPS2026.pdf   # -> build/submission/
 ```
 
 **COVERAGE** is only on the authors' OneDrive ([folder](https://1drv.ms/f/s!AggVhXcCj1FLhUUyUrqSpV_yI_GH)).
@@ -127,7 +137,8 @@ third_party/MAMQ-Net/  official code, vendored unmodified at commit 4915518 (MIT
 data_lists/            the exact image/mask pairs used (relative paths)
 results/               per-image metrics (CSV), tables (results/tables), paper and Protocol-MVSS reference numbers
 figures/               all report figures (PNG + SVG)
-report/                the report: text (content.html), page template, web/Word/PDF builders' output
+report/                project report (paper/) and poster (poster/) sources and their PDFs; the web report
+                       (content.html, template.html); self-hosted fonts (fonts/, OFL)
 space/                 the interactive results page (Hugging Face static Space) template and text
 demo/                  local Gradio demo (app.py, example images); weights exported to demo/weights (git-ignored)
 runs/<variant>/        (git-ignored) checkpoints, train_log.csv, eval_curve.csv, code snapshot
@@ -147,7 +158,7 @@ runs/<variant>/        (git-ignored) checkpoints, train_log.csv, eval_curve.csv,
 - **Precision.** bf16 autocast is used (fp16 is about 30% slower on this GPU). The dice losses are
   computed in fp32 outside autocast with the upstream formula (upstream sums about 1M pixels inside autocast).
 - **Batch.** Batch size 32 as in the paper (4 per micro-batch × 8 accumulation steps; batch 8 does not
-  fit in 16 GB at 512 px, see `scripts/bench_speed.py`). C and D use 2 pairs × 16 steps, so the
+  fit in 16 GB at 512 px, see `scripts/bench_speed.py`). C0 and C use 2 pairs × 16 steps, so the
   number of samples and optimiser steps per epoch matches A and B.
 - **JPEG.** Test-time and training JPEG is a real libjpeg encode/decode (PIL), so the quantisation
   tables are known. A sample's DQT descriptor is the tables of the most recent JPEG encode in its
