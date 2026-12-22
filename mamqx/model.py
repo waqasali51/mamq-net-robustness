@@ -58,14 +58,36 @@ class DQTFiLM(nn.Module):
         return out
 
 
+def _build_without_pretrained():
+    """Upstream MAMQ with its two weight-loading steps (MiT encoders, NoisePrint++) switched off."""
+    import mymodel
+    real_mnfm, real_load = mymodel.MNFM, MAMQ.load_weight
+
+    def mnfm_no_weights(*args, **kwargs):
+        kwargs["noiseprint_path"] = None
+        return real_mnfm(*args, **kwargs)
+
+    mymodel.MNFM, MAMQ.load_weight = mnfm_no_weights, lambda self: None
+    try:
+        return MAMQ(input_size=512, rbk_path=None, nbk_path=None)
+    finally:
+        mymodel.MNFM, MAMQ.load_weight = real_mnfm, real_load
+
+
 class MAMQX(nn.Module):
-    def __init__(self, mit_path="pretrained/mit_b3.pth", np_path="pretrained/np++.pth", dqt_film=False):
+    def __init__(self, mit_path="pretrained/mit_b3.pth", np_path="pretrained/np++.pth", dqt_film=False,
+                 pretrained=True):
+        """pretrained=False builds the architecture without reading the ImageNet / NoisePrint++ files
+        (for loading a trained checkpoint, e.g. in the demo); training always uses pretrained=True."""
         super().__init__()
-        # upstream hard-codes "./pretrained/np++.pth" relative to the working directory
-        assert Path(np_path).resolve() == (Path.cwd() / "pretrained" / "np++.pth").resolve(), \
-            "run from the repository root so upstream finds ./pretrained/np++.pth"
-        self.net = MAMQ(input_size=512, rbk_path=mit_path, nbk_path=mit_path)
-        self._check_backbones(mit_path)
+        if pretrained:
+            # upstream hard-codes "./pretrained/np++.pth" relative to the working directory
+            assert Path(np_path).resolve() == (Path.cwd() / "pretrained" / "np++.pth").resolve(), \
+                "run from the repository root so upstream finds ./pretrained/np++.pth"
+            self.net = MAMQ(input_size=512, rbk_path=mit_path, nbk_path=mit_path)
+            self._check_backbones(mit_path)
+        else:
+            self.net = _build_without_pretrained()
         self._cache = {}
         for i in range(1, 5):
             getattr(self.net, f"mfam{i}").register_forward_hook(self._save(f"q{i}"))
