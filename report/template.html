@@ -66,6 +66,26 @@ pre{background:var(--card);padding:12px 14px;border-radius:4px;overflow-x:auto;f
 .copy{float:right;font:inherit;font-size:13px;min-height:32px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:16px;padding:0 12px;cursor:pointer}
 ul.tight li{margin:4px 0}
 footer{font-size:14px;color:var(--mute)}
+.static{display:none}
+@media print{
+ @page{size:A4;margin:15mm 14mm 16mm}
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ :root{color-scheme:light;--bg:#fff;--ink:#1a1817;--mute:#4a403c;--rule:#d9c7c1;--card:#f7efec}
+ body{font-size:10.5pt;line-height:1.45;background:#fff}
+ .band{padding:10pt 0}
+ nav.scroll,.ctl,#gal,.copy{display:none}
+ .static{display:block}
+ h1{font-size:24pt;max-width:none}h2{font-size:15pt;break-after:avoid;max-width:none}h3{break-after:avoid}
+ .top{grid-template-columns:minmax(0,1fr)}
+ figure{break-inside:avoid}figure.plate{padding:0}
+ figure.tbl{break-inside:auto}tr{break-inside:avoid}thead{display:table-header-group}
+ table{font-size:7.5pt}th,td{padding:3px 5px;white-space:normal}
+ .scroll{overflow:visible}
+ p,li{max-width:none}
+ a{color:inherit;text-decoration:none}
+ pre{white-space:pre-wrap;font-size:7.5pt}
+ .find div{break-inside:avoid}
+}
 @media(max-width:600px){table{font-size:13px}}
 </style>
 </head>
@@ -89,9 +109,9 @@ footer{font-size:14px;color:var(--mute)}
 <section class="band" id="setup"><div class="wrap">
 <h2>The paper, our two ideas, and the controls that make them testable</h2>
 <p>MAMQ-Net localises tampered pixels by fusing a transformer with classical forensic filters (SRM, Bayar and NoisePrint++ noise residuals, Sobel edges). Its own robustness tables show large drops under JPEG compression and blur, which every shared photo goes through. We tested two changes aimed at that weakness and added control variants so that each change is measured on its own.</p>
-{{figure:fig0_method|Variants on the MAMQ-Net architecture. D feeds the JPEG quantisation tables (DQT) to the noise branch through FiLM; C ties the tamper queries of a clean and a heavily degraded view together.}}
+{{figure:fig0_method|Figure 1. Variants on the MAMQ-Net architecture. D feeds the JPEG quantisation tables (DQT) to the noise branch through FiLM; C ties the tamper queries of a clean and a heavily degraded view together.}}
 {{variants}}
-{{figure:fig1_degradations|The test attacks (authors' code) and the two social-media chains we added, on one CASIAv1 image; insets enlarge the tampered region.}}
+{{figure:fig1_degradations|Figure 2. The test attacks (authors' code) and the two social-media chains we added, on one CASIAv1 image; insets enlarge the tampered region.}}
 </div></section>
 
 <section class="band" id="fair"><div class="wrap">
@@ -100,7 +120,7 @@ footer{font-size:14px;color:var(--mute)}
 <ul class="tight">
 <li><b>Same protocol.</b> Attacks, mask handling, resizing and scoring are the authors' own IMDLBenCo code, in fp32; <code>tests/test_protocol.py</code> checks them bit for bit.</li>
 <li><b>Same training data.</b> Published models trained only on CASIAv2 (IMDL-BenCo Protocol-MVSS) sit beside ours in Table 1.</li>
-<li><b>Scale-free measure.</b> Against the paper we compare <i>retention</i>: attacked F1 divided by clean F1.</li>
+<li><b>A measure less tied to scale.</b> Against the paper we compare <i>retention</i>: attacked F1 divided by clean F1. A model trained on 160 times fewer images scores lower everywhere, so the share of clean accuracy kept under attack is the fairer comparison, though not a perfect one.</li>
 <li><b>Not comparable.</b> The paper does not describe its rescaling test, and our ×0.5 score beats the full-scale paper model, so Table 3 is shown for completeness only.</li>
 </ul>
 </div></section>
@@ -111,14 +131,16 @@ footer{font-size:14px;color:var(--mute)}
 {{table:T1_clean_vs_paper}}
 <h3>Table 2 · Attacks, as in the paper's Tables 11–12</h3>
 {{table:T2_attacks_vs_paper}}
-{{figure:fig3_robustness_curves|F1 against attack strength. Grey diamonds: the paper's full-scale model where it reports more than one level.}}
-{{figure:fig4_retention_vs_paper|Retention (attacked / clean F1) against the paper. Scale is left out because the procedures differ.}}
+{{figure:fig3_robustness_curves|Figure 3. F1 against attack strength. Grey diamonds: the paper's full-scale model where it reports more than one level.}}
+{{figure:fig4_retention_vs_paper|Figure 4. Retention (attacked / clean F1) against the paper. Scale is left out because the procedures differ.}}
 <h3>Table 3 · Rescaling (not comparable with the paper)</h3>
 {{table:T3_scale_vs_paper}}
-<h3>Table 4 · Each variant against A, per image, with 95% intervals</h3>
+<h3>Table 4 · One change at a time</h3>
+{{table:T5_one_change_at_a_time}}
+<h3>Table 5 · Each variant against A, per image, with 95% intervals</h3>
 {{table:T4_variants_vs_A}}
-{{figure:fig5_gain_vs_baseline|Change in F1 relative to A with 95% bootstrap intervals over test images. Shaded rows: the social-media chains.}}
-{{figure:fig2_training_curves|Training loss and the monitoring curves on CASIAv1 (never used to pick a checkpoint; the final epoch is always reported).}}
+{{figure:fig5_gain_vs_baseline|Figure 5. Change in F1 relative to A with 95% bootstrap intervals over test images. Shaded rows: the social-media chains.}}
+{{figure:fig2_training_curves|Figure 6. Training loss and the monitoring curves on CASIAv1 (never used to pick a checkpoint; the final epoch is always reported).}}
 </div></section>
 
 <section class="band" id="loss"><div class="wrap">
@@ -135,6 +157,7 @@ footer{font-size:14px;color:var(--mute)}
 <div class="ctl" id="imb" role="group" aria-label="Image"></div>
 <div class="ctl" id="cnb" role="group" aria-label="Attack"></div>
 <div class="gal" id="gal"></div>
+{{static_gallery}}
 </div></section>
 
 <section class="band" id="demo"><div class="wrap">

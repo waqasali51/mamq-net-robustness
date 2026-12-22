@@ -263,7 +263,7 @@ def fig_retention(df):
     fig.legend(handles, ["MAMQ-Net paper (full scale)"] + [RUNS[r][0] for r in runs], loc="lower center",
                ncol=len(handles), bbox_to_anchor=(0.5, -0.07), fontsize=8.5)
     fig.text(0.01, 1.01, "Share of clean accuracy kept under each attack family (mean over the paper's attack levels). "
-             "Scale-free, so comparable with the paper despite the 160× smaller training set.\nRescaling is left out: the paper does not state how it rescales, and at ×0.5 our small model beats the full-scale one, so the procedures must differ (Table 3).", fontsize=8.3, color=TEXT2)
+             "Less tied to training scale than raw F1, so a fairer comparison with the paper (trained on ~160× more images).\nRescaling is left out: the paper does not state how it rescales, and at ×0.5 our small model beats the full-scale one, so the procedures must differ (Table 3).", fontsize=8.3, color=TEXT2)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     save(fig, "fig4_retention_vs_paper")
     return rt

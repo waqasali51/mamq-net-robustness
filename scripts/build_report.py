@@ -86,6 +86,24 @@ def bars(df):
     return '<div class="barset">' + "".join(out) + "</div>"
 
 
+def static_gallery(g):
+    """Print-only panels (one random image per test set, clean and heavy social chain); the screen shows the
+    interactive gallery instead."""
+    ds_name = {"casia1": "CASIAv1", "columbia": "Columbia", "coverage": "COVERAGE"}
+    short = {r: r.split("_")[0] for r in g["runs"]}
+    out = []
+    for ds in g["datasets"]:
+        i = g["picks"][ds][0]
+        for cond, lab in (("clean", "clean"), ("social_heavy", "heavy social chain (×0.5 + JPEG 50)")):
+            key = f"{ds}_{i:04d}_{cond}"
+            it = next(x for x in g["items"] if x["key"] == key)
+            f1 = " · ".join(f"{short[r]} {it['f1'][r]:.2f}" for r in g["runs"])
+            out.append(f'<figure class="plate"><img src="gallery/{key}.jpg" alt="{ds_name[ds]} {lab}">'
+                       f'<figcaption>{ds_name[ds]}, {html.escape(it["image"])}, {lab}. Left to right: input, ground '
+                       f'truth, {", ".join(short[r] for r in g["runs"])}. F1: {f1}</figcaption></figure>')
+    return '<div class="static">' + "".join(out) + "</div>"
+
+
 def main():
     SITE.mkdir(parents=True, exist_ok=True)
     for child in SITE.iterdir():  # empty it in place (a local preview server may hold the folder open)
@@ -98,6 +116,7 @@ def main():
     page = (ROOT / "report" / "template.html").read_text(encoding="utf-8")
     page = page.replace("{{bars}}", bars(df)).replace("{{query_table}}", query_table())
     page = page.replace("{{gallery}}", json.dumps(g).replace("</", "<\\/"))
+    page = page.replace("{{static_gallery}}", static_gallery(g))
     page = page.replace("{{runs_done}}", ", ".join(r.split("_")[0] for r in RUNS if r in set(df.run)))
     content = (ROOT / "report" / "content.html").read_text(encoding="utf-8")
     for key, block in re.findall(r"<!-- @(\w+) -->\n(.*?)(?=\n<!-- @|\Z)", content, flags=re.S):

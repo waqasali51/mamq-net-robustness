@@ -21,7 +21,7 @@ from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path.cwd()
 OUT = ROOT / "report" / "MAMQ-Net_robustness_report.docx"
-FONT, INK, MUTE, ACCENT = "Libre Franklin", RGBColor(0x1A, 0x18, 0x17), RGBColor(0x5B, 0x4F, 0x4B), RGBColor(0x99, 0x0F, 0x3D)
+FONT, INK, MUTE, ACCENT = "Calibri", RGBColor(0x1A, 0x18, 0x17), RGBColor(0x5B, 0x4F, 0x4B), RGBColor(0x99, 0x0F, 0x3D)
 TEXT_W = Cm(16.5)
 
 
@@ -113,26 +113,41 @@ def shade(cell, hex_fill):
 def add_table(doc, rows, bold_cells=None, font=8.5):
     rows = [r for r in rows if r]
     n = max(len(r) for r in rows)
+    if n > 8:  # wide tables: short dataset names in the header (explained in the caption)
+        rows[0] = [h.replace("CASIAv1", "CAS").replace("Columbia", "COL").replace("COVERAGE", "COV") for h in rows[0]]
     t = doc.add_table(rows=len(rows), cols=n)
     t.style = doc.styles["Table Grid"]
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    t.autofit = False
+    # first column sized to its text, the rest share the remaining width
+    clean = lambda x: x.replace("**", "").strip()
+    first = max(len(clean(r[0])) for r in rows)
+    w0 = min(max(first * 0.17, 2.2), 5.5 if n > 4 else 7.5)
+    widths = [Cm(w0)] + [Cm((16.5 - w0) / (n - 1))] * (n - 1) if n > 1 else [TEXT_W]
     for i, r in enumerate(rows):
         for j in range(n):
             txt = r[j] if j < len(r) else ""
             c = t.cell(i, j)
+            c.width = widths[j]
             c.text = ""
             p = c.paragraphs[0]
-            strong = txt.startswith("**") and txt.endswith("**")
-            run = p.add_run(txt.strip("*").strip())
+            p.paragraph_format.space_after = Pt(0)
+            strong = "**" in txt
+            run = p.add_run(clean(txt))
             run.font.size = Pt(font)
             run.bold = (i == 0) or strong or bool(bold_cells and (i, j) in bold_cells)
-            if strong and i > 0:
+            if strong and i > 0 and j > 0:
                 run.font.color.rgb = ACCENT
-            if j > 0 and re.fullmatch(r"[−+\-\d.\s\[\],()%]+.*", txt.strip("*")) and i > 0:
+            if j > 0 and i > 0 and re.match(r"^[−+\-]?\d", clean(txt)):
                 p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             if i == 0:
                 shade(c, "F3E1DB")
-    doc.add_paragraph()
+        if i == 0:  # repeat the header row on every page the table spans
+            trpr = t.rows[0]._tr.get_or_add_trPr()
+            h = OxmlElement("w:tblHeader"); h.set(qn("w:val"), "true"); trpr.append(h)
+    for j, col in enumerate(t.columns):
+        col.width = widths[j]
+    doc.add_paragraph().paragraph_format.space_after = Pt(2)
     return t
 
 
@@ -145,14 +160,16 @@ def md_table(doc, name):
         lines = [l for l in chunk.splitlines() if l.strip()]
         if lines and lines[0].startswith("**") and not lines[0].startswith("|"):
             p = doc.add_paragraph(); r = p.add_run(lines[0].strip("*")); r.bold = True
+            p.paragraph_format.keep_with_next = True
             lines = lines[1:]
         rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in lines
                 if l.startswith("|") and not re.fullmatch(r"\|[\s:\-|]+\|", l.strip())]
         if rows:
-            add_table(doc, rows, font=7.5 if len(rows[0]) > 8 else 8.5)
+            add_table(doc, rows, font=7 if len(rows[0]) > 10 else 7.5 if len(rows[0]) > 6 else 8.5)
     if caption:
         cap = doc.add_paragraph(style="Caption")
-        cap.add_run(re.sub(r"\*\*", "", caption))
+        wide = any(l.count("|") > 9 for l in md.splitlines())
+        cap.add_run(re.sub(r"\*\*", "", caption) + (" CAS = CASIAv1, COL = Columbia, COV = COVERAGE." if wide else ""))
 
 
 def figure(doc, name, caption, width=TEXT_W):
@@ -177,10 +194,12 @@ def styles(doc):
         s.paragraph_format.space_before, s.paragraph_format.space_after = Pt(before), Pt(6)
         s.paragraph_format.keep_with_next = True
         rpr = s.element.get_or_add_rPr()
-        fonts = rpr.find(qn("w:rFonts")) or OxmlElement("w:rFonts")
+        fonts = rpr.find(qn("w:rFonts"))
+        if fonts is None:
+            fonts = OxmlElement("w:rFonts")
+            rpr.append(fonts)
         for a in ("w:ascii", "w:hAnsi", "w:cs"):
             fonts.set(qn(a), FONT)
-        rpr.append(fonts)
     cap = st["Caption"]
     cap.font.name, cap.font.size, cap.font.italic, cap.font.bold, cap.font.color.rgb = FONT, Pt(8.5), False, False, MUTE
     cap.paragraph_format.space_after = Pt(10)
@@ -200,9 +219,10 @@ def gallery(doc):
             r.bold, r.font.size = True, Pt(9)
             p.paragraph_format.keep_with_next = True
             doc.add_picture(str(ROOT / "report" / "gallery" / f"{key}.jpg"), width=TEXT_W)
-            cols = ["Input", "Truth"] + [names[x] for x in g["runs"]]
-            vals = ["", ""] + [f"{it['f1'][x]:.2f}" for x in g["runs"]]
-            add_table(doc, [cols, vals], font=8)
+            doc.paragraphs[-1].paragraph_format.keep_with_next = True
+            cap = doc.add_paragraph(style="Caption")
+            cap.add_run("Left to right: input, ground truth, " + ", ".join(names[x] for x in g["runs"]) + ".  F1: "
+                        + " · ".join(f"{names[x]} {it['f1'][x]:.2f}" for x in g["runs"]))
 
 
 def main():
@@ -234,11 +254,11 @@ def main():
     setup = sec("setup")
     heading(doc, re.search(r"<h2>(.*?)</h2>", setup).group(1), 1)
     Html2Docx(doc).feed(re.search(r"</h2>\s*(<p>.*?</p>)", setup, re.S).group(1))
-    figure(doc, "fig0_method", "Figure 0. Variants on the MAMQ-Net architecture. D feeds the JPEG quantisation tables "
+    figure(doc, "fig0_method", "Figure 1. Variants on the MAMQ-Net architecture. D feeds the JPEG quantisation tables "
                                "(DQT) to the noise branch through FiLM; C ties the tamper queries of a clean and a heavily "
                                "degraded view together.")
     Html2Docx(doc).feed(b["variants"])
-    figure(doc, "fig1_degradations", "Figure 1. The test attacks (authors' code) and the two social-media chains we "
+    figure(doc, "fig1_degradations", "Figure 2. The test attacks (authors' code) and the two social-media chains we "
                                      "added, on one CASIAv1 image; insets enlarge the tampered region.")
 
     fair = sec("fair")
@@ -250,17 +270,19 @@ def main():
     md_table(doc, "T1_clean_vs_paper")
     heading(doc, "Table 2 · Attacks, as in the paper's Tables 11–12", 2)
     md_table(doc, "T2_attacks_vs_paper")
-    figure(doc, "fig3_robustness_curves", "Figure 2. F1 against attack strength. Grey diamonds: the paper's full-scale "
+    figure(doc, "fig3_robustness_curves", "Figure 3. F1 against attack strength. Grey diamonds: the paper's full-scale "
                                           "model where it reports more than one level.")
-    figure(doc, "fig4_retention_vs_paper", "Figure 3. Retention (attacked / clean F1) against the paper. Scale is left "
+    figure(doc, "fig4_retention_vs_paper", "Figure 4. Retention (attacked / clean F1) against the paper. Scale is left "
                                            "out because the procedures differ.")
     heading(doc, "Table 3 · Rescaling (not comparable with the paper)", 2)
     md_table(doc, "T3_scale_vs_paper")
-    heading(doc, "Table 4 · Each variant against A, per image, with 95% intervals", 2)
+    heading(doc, "Table 4 · One change at a time", 2)
+    md_table(doc, "T5_one_change_at_a_time")
+    heading(doc, "Table 5 · Each variant against A, per image, with 95% intervals", 2)
     md_table(doc, "T4_variants_vs_A")
-    figure(doc, "fig5_gain_vs_baseline", "Figure 4. Change in F1 relative to A with 95% bootstrap intervals over test "
+    figure(doc, "fig5_gain_vs_baseline", "Figure 5. Change in F1 relative to A with 95% bootstrap intervals over test "
                                          "images. Shaded rows: the social-media chains.")
-    figure(doc, "fig2_training_curves", "Figure 5. Training loss and the monitoring curves on CASIAv1 (never used to "
+    figure(doc, "fig2_training_curves", "Figure 6. Training loss and the monitoring curves on CASIAv1 (never used to "
                                         "pick a checkpoint; the final epoch is always reported).")
 
     heading(doc, re.sub("<[^>]+>", "", b["loss_head"]), 1)

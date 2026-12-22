@@ -12,3 +12,5 @@ demo/weights/
 build/
 report/site/
 report/gallery/
+report/*.docx
+report/*.pdf
