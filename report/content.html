@@ -28,7 +28,8 @@ The consistency loss needed two fixes before it carried any signal
 <!-- @loss_final -->
 <p>The final version centres both views by the mean of the current mini-batch, which cannot lag. Training logs the spread of the centred queries as a collapse monitor; it stayed at the level of the healthy models throughout. The loss did what it was designed to do: in the final C, two views of the same image agree at a centred cosine of 0.76–0.93 (about 0.2 in A), while different images stay apart (about −0.05), and the image part of the queries is intact. Whether that invariance improves the masks is the question the results answer.</p>
 <!-- @demo -->
-<p>DRAFT</p>
+<p>The results can be browsed interactively at <a href="https://huggingface.co/spaces/waqas51/mamq-net-robustness">huggingface.co/spaces/waqas51/mamq-net-robustness</a>. The page shows 30 random test images under seven attacks with every model's predicted mask and F1 side by side, the effect of each change with its interval, and F1 against attack strength for any test set and model. Every number is the same one reported here.</p>
+<p>A live version that runs the models on an uploaded image is in the repository (<code>demo/app.py</code>, after <code>python scripts/export_demo_weights.py</code>). It runs on a CPU in a few seconds per image, and on the bundled examples its scores match <code>results/per_image</code>. Hugging Face now hosts such live apps only on paid accounts, so the public demo is the static page. Models and examples are for research use (CASIA licence; the weights include MiT-B3 and NoisePrint++ components).</p>
 <!-- @limits -->
 <ul class="tight">
 <li><b>One seed.</b> The intervals cover the choice of test images, not run-to-run variation; differences of about 0.02 may not survive a second seed.</li>
@@ -39,6 +40,30 @@ The consistency loss needed two fixes before it carried any signal
 <li><b>Rescaling</b> is not comparable with the paper (Table 3).</li>
 </ul>
 <!-- @repro -->
-DRAFT
+# environment (Python 3.12, CUDA 12.8 torch for RTX 50-series), weights and data
+uv venv .venv --python 3.12
+uv pip install --python .venv/Scripts/python.exe torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+uv pip install --python .venv/Scripts/python.exe -r requirements.txt -c constraints.txt
+bash scripts/download.sh
+python scripts/convert_mit.py pretrained/mit_b3_mmseg.pth pretrained/mit_b3.pth
+python scripts/extract_np.py pretrained/TruFor_weights.zip pretrained/np++.pth
+python scripts/prepare_data.py
+
+# train the five variants (resumable, each from a frozen code snapshot)
+python scripts/run_queue.py configs/A_baseline.yaml configs/B_strongaug.yaml configs/C_consistency.yaml configs/D_dqtfilm.yaml configs/C0_pairedctrl.yaml
+
+# check the protocol against IMDLBenCo, evaluate (25 conditions x 3 test sets), build tables and figures
+python tests/test_protocol.py
+python -m mamqx.evaluate --runs A_baseline B_strongaug C0_pairedctrl C_consistency D_dqtfilm
+python scripts/make_figures.py
+python scripts/diagnose_queries.py --run C_consistency
+
+# this report (web, Word, PDF) and the demo
+python scripts/make_gallery.py
+python scripts/build_report.py
+python scripts/build_docx.py
+python scripts/build_pdf.py
+python scripts/export_demo_weights.py A_baseline B_strongaug C0_pairedctrl C_consistency D_dqtfilm
+python scripts/build_space.py
 <!-- @footer -->
-DRAFT
+Code: <a href="https://github.com/waqasali51/mamq-net-robustness">github.com/waqasali51/mamq-net-robustness</a>. Paper: MAMQ-Net, NeurIPS 2026; upstream code jmhppj/MAMQ-Net (MIT), commit 4915518. Evaluation: IMDLBenCo 0.1.29. Same-data baselines: IMDL-BenCo (arXiv 2406.10580v2), Table 3.

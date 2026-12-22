@@ -14,7 +14,13 @@ re-encoding and social-media resizing (paper, Appendix M).
 | **C0** Control for C | C without the consistency loss: the same paired views, both supervised. Separates the loss from the extra supervision | `configs/C0_pairedctrl.yaml` |
 | **D** DQT-FiLM | B, with the JPEG quantisation tables (the DQT header) fed through an MLP that applies FiLM to the noise branch (MNFM output and the noise features at all four stages). Zero-initialised, so it starts out identical to B. First planned on top of C (`configs/unrun/D_on_C.yaml`, not run); moved to B because C trailed B in training, so B vs D isolates FiLM on the strongest base | `configs/D_dqtfilm.yaml` |
 
-The report, with all tables and figures, is in [`report/`](report/). Results are in [`results/`](results/) and figures in [`figures/`](figures/).
+## Report and demo
+
+- **Report**: [`report/`](report/), as a web page (`report/site/index.html` after building), a Word file and a PDF, all generated from the same text (`report/content.html`) and the result tables.
+- **Interactive results**: [huggingface.co/spaces/waqas51/mamq-net-robustness](https://huggingface.co/spaces/waqas51/mamq-net-robustness), a static page with random test images side by side for every variant, the effect of each change with 95% intervals, and F1 against attack strength. Built by `scripts/build_space.py` from `space/`.
+- **Live demo (local)**: `demo/app.py` (Gradio) runs any two variants on an uploaded image under a chosen attack. Hugging Face hosts Gradio Spaces only on paid accounts; `scripts/build_gradio_space.py` packages it for one.
+
+Results are in [`results/`](results/) and figures in [`figures/`](figures/).
 
 ## Comparing with the paper: what is matched and what is not
 
@@ -86,6 +92,18 @@ bash scripts/download.sh
 .venv/Scripts/python.exe tests/test_protocol.py
 .venv/Scripts/python.exe -m mamqx.evaluate --runs A_baseline B_strongaug C_consistency D_dqtfilm C0_pairedctrl
 .venv/Scripts/python.exe scripts/make_figures.py
+.venv/Scripts/python.exe scripts/diagnose_queries.py --run C_consistency
+
+# 5. report (web, Word, PDF), interactive results page and local demo
+.venv/Scripts/python.exe scripts/make_gallery.py
+.venv/Scripts/python.exe scripts/build_report.py
+.venv/Scripts/python.exe scripts/build_docx.py
+.venv/Scripts/python.exe scripts/build_pdf.py        # run from PowerShell/cmd (headless Edge or Chrome)
+.venv/Scripts/python.exe scripts/make_gallery.py --per-dataset 10 --side 256 --out build/space_gallery \
+    --conds clean jpeg70 jpeg50 blur11 noise23 social social_heavy
+.venv/Scripts/python.exe scripts/build_space.py      # then: hf upload <user>/<space> build/space . --repo-type space
+.venv/Scripts/python.exe scripts/export_demo_weights.py A_baseline B_strongaug C0_pairedctrl C_consistency D_dqtfilm
+.venv/Scripts/python.exe demo/app.py                 # http://127.0.0.1:7860
 ```
 
 **COVERAGE** is only on the authors' OneDrive ([folder](https://1drv.ms/f/s!AggVhXcCj1FLhUUyUrqSpV_yI_GH)).
@@ -100,14 +118,17 @@ mamqx/                 study code (imports the upstream model; never edits it)
   degrade.py           real JPEG (PIL/libjpeg, tables kept), rescale, blur, noise; test conditions
   metrics.py           per-image pixel F1 / IoU (IMDLBenCo "origin" mode) and exact per-image AUC
   train.py, evaluate.py
+  infer.py             load a checkpoint and predict a mask with the evaluation pipeline (used by the demo)
 configs/               one YAML per variant (all keys explicit)
 tests/                 parity checks against the authors' IMDLBenCo evaluation
-scripts/               download, weight conversion, data prep, queue/launcher, figures, speed benchmark
+scripts/               download, weight conversion, data prep, queue/launcher, figures, report/Space/demo builders
 third_party/MAMQ-Net/  official code, vendored unmodified at commit 4915518 (MIT)
 data_lists/            the exact image/mask pairs used (relative paths)
 results/               per-image metrics (CSV), tables (results/tables), paper and Protocol-MVSS reference numbers
 figures/               all report figures (PNG + SVG)
-report/                the compact report
+report/                the report: text (content.html), page template, web/Word/PDF builders' output
+space/                 the interactive results page (Hugging Face static Space) template and text
+demo/                  local Gradio demo (app.py, example images); weights exported to demo/weights (git-ignored)
 runs/<variant>/        (git-ignored) checkpoints, train_log.csv, eval_curve.csv, code snapshot
 ```
 
