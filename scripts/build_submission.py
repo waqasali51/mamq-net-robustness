@@ -27,7 +27,7 @@ import pandas as pd
 ROOT = Path.cwd()
 OUT = ROOT / "build" / "submission"
 RUNS = ["A_baseline", "B_strongaug", "C0_pairedctrl", "C_consistency", "D_dqtfilm"]
-EXTRA_RUNS = {"_C_consistency_rawcos_aborted": "first C: raw-cosine loss, degenerate, aborted after 1 epoch",
+EXTRA_RUNS = {"_C_consistency_rawcos_aborted": "first C: raw-cosine loss, degenerate, aborted after 2 epochs",
               "_C_consistency_emacentre_collapsed": "second C: running-mean centring, queries collapsed"}
 RUN_FILES = ["config.json", "train_log.csv", "eval_curve.csv", "DONE"]
 
