@@ -1,6 +1,7 @@
 <!-- @status -->
-Five variants trained on CASIAv2 (5k images, 15 epochs, one seed) on one RTX 5080, then tested on CASIAv1, Columbia and COVERAGE under 25 conditions each. Results so far: A, B, C and D. C0, the control for the consistency loss, is still training and will appear here when it is done.
+Five variants trained on CASIAv2 (5k images, 15 epochs, one seed) on one RTX 5080, then tested on CASIAv1, Columbia and COVERAGE under 25 conditions each. All five are complete.
 <!-- @takeaways -->
 <div><b>Training on degraded images is the change that pays.</b><span>B gains on CASIAv1 under every attack, by 0.21 F1 under the heavy social chain, but loses clean accuracy on Columbia and COVERAGE.</span></div>
+<div><b>A heavily degraded second view adds a second gain.</b><span>C0 adds 0.10 more on CASIAv1 under the heavy chain (0.46 vs 0.15 for the reproduction) and lifts COVERAGE across the board.</span></div>
+<div class="neg"><b>The consistency loss costs accuracy.</b><span>Against its control C0, C loses 0.04–0.11 F1 almost everywhere; its gain over B came from the extra view.</span></div>
 <div class="neg"><b>DQT-FiLM changed nothing measurable.</b><span>D stays within about 0.02 of B; after training, the compression tables scale the noise features by under 1%.</span></div>
-<div class="neg"><b>The consistency loss trades clean accuracy for heavy-degradation gains.</b><span>Against B, C gains 0.06 under the heaviest chain on CASIAv1 but loses 0.08 on clean images.</span></div>
